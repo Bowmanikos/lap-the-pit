@@ -629,6 +629,7 @@ textarea:focus {
 .rank-Leader { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
 .rank-Co-leader { background: rgba(234, 179, 8, 0.22); color: #fde047; }
 .rank-Elder { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+.rank-plešingr { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; }
 
 .completion-box {
   display: flex;
