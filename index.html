@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LAP The Pit • Guildovní Tracker</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="snowfall-layer" id="snowfallLayer" aria-hidden="true"></div>
@@ -76,7 +76,7 @@
           <p class="muted-text" id="playersCountSubtitle">Členové guildy</p>
         </div>
         <div class="filter-controls">
-          <input type="search" id="searchInput" placeholder="Hledat nick..." aria-label="Hledat hráče" />
+          <input type="search" id="searchInput" placeholder="Hledat nick nebo jméno..." aria-label="Hledat hráče" />
           <select id="rankFilterSelect" aria-label="Filtrovat podle ranku">
             <option value="all">Všechny ranky</option>
             <option value="Leader">Leader</option>
@@ -417,7 +417,7 @@
       <form id="authForm">
         <div class="auth-field">
           <label for="authUsername">Login jméno</label>
-          <input type="text" id="authUsername" autocomplete="username" placeholder="např. bowman nebo brumik" required />
+          <input type="text" id="authUsername" autocomplete="username" placeholder="např. bowman nebo viky" required />
         </div>
 
         <div class="auth-field">
@@ -462,6 +462,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
