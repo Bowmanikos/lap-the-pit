@@ -24,6 +24,7 @@ const ACCOUNTS = [
   { username: "feroslav", mcNick: "CLSAirlines", password: "feroslav115", role: "user" },
   { username: "somfrajer", mcNick: "SomFrajerMore", password: "somfrajer116", role: "user" },
   { username: "trond", mcNick: "Tronndd", password: "trond117", role: "user" }
+  { username: "viky", mcNick: "jflbdghsg", password: "viky1000", role: "user" }
 ];
 
 const PANTS_COLORS = [
