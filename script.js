@@ -84,7 +84,7 @@ const DEFAULT_SWORD_ENCHANT_CATALOG = [
   { id: "sw_shark", name: "Shark", rarity: "epic" }
 ];
 
-const RARITY_WEIGHTS = { common: 60, rare: 30, epic: 10 };
+const RARITY_WEIGHTS = { common: 65, rare: 30, epic: 5 };
 const ROMAN_TIERS = ["", "I", "II", "III"];
 const EMPTY_TIERS_T0_TO_T10 = Array(11).fill(null);
 
@@ -155,7 +155,7 @@ function createInitialPlayers() {
     { id: 16, nick: "CLSAirlines", rank: "Member", prestige: 16, weeklyGoal: 1000 },
     { id: 17, nick: "SomFrajerMore", rank: "Member", prestige: 15, weeklyGoal: 1000 },
     { id: 18, nick: "Tronndd", rank: "Member", prestige: 20, weeklyGoal: 1000 },
-    { id: 19, nick: "jflbdghsg", realName: "Viky", rank: "Member", prestige: 31, weeklyGoal: 1000 }
+    { id: 19, nick: "jflbdghsg", realName: "Viky", rank: "plešingr", prestige: 31, weeklyGoal: 1000 }
   ];
 
   return baseList.map(p => ({
@@ -169,21 +169,31 @@ function createInitialPlayers() {
 
 function ensureVikyPlayer(playersList) {
   const arr = Array.isArray(playersList) ? playersList : [];
-  const exists = arr.some(
-    p =>
-      String(p?.nick || "").trim().toLowerCase() === "jflbdghsg" ||
-      String(p?.realName || "").trim().toLowerCase() === "viky"
-  );
-  if (exists) return arr;
+  let found = false;
 
-  const maxId = arr.reduce((m, p) => Math.max(m, Number(p?.id) || 0), 0);
+  const updated = arr.map(p => {
+    const isViky =
+      String(p?.nick || "").trim().toLowerCase() === "jflbdghsg" ||
+      String(p?.realName || "").trim().toLowerCase() === "viky";
+    if (!isViky) return p;
+    found = true;
+    return {
+      ...p,
+      realName: p.realName || "Viky",
+      rank: "plešingr"
+    };
+  });
+
+  if (found) return updated;
+
+  const maxId = updated.reduce((m, p) => Math.max(m, Number(p?.id) || 0), 0);
   return [
-    ...arr,
+    ...updated,
     {
       id: maxId + 1,
       nick: "jflbdghsg",
       realName: "Viky",
-      rank: "Member",
+      rank: "plešingr",
       prestige: 31,
       weeklyGoal: 1000,
       deaths: 0,
@@ -330,8 +340,7 @@ const authState = {
 };
 
 const pantsState = {
-  cratesOpened: 0,
-  pantsDroppedCount: 0,
+  pantsStartedCount: 0,
   currentPants: null
 };
 
@@ -353,6 +362,11 @@ function getPlayerDisplayTitle(player) {
   const realName = String(player?.realName || "").trim();
   if (!realName) return String(player?.nick || "Hráč");
   return `${player.nick} (${realName})`;
+}
+
+function getRankCssClass(rank) {
+  const allowed = ["Leader", "Co-leader", "Elder", "Member", "plešingr"];
+  return allowed.includes(rank) ? rank : "Member";
 }
 
 function parseOptionalTierGoal(val) {
@@ -523,10 +537,11 @@ function loadData() {
       const raw = window.location.hash.replace("#pit=", "");
       const parsed = JSON.parse(decodeBase64Utf8(raw));
       const hydrated = hydrateData(parsed);
-      localStorage.setItem("lap_pit_data_v19", JSON.stringify(hydrated));
+      localStorage.setItem("lap_pit_data_v20", JSON.stringify(hydrated));
       return hydrated;
     }
     const saved =
+      localStorage.getItem("lap_pit_data_v20") ||
       localStorage.getItem("lap_pit_data_v19") ||
       localStorage.getItem("lap_pit_data_v18") ||
       localStorage.getItem("lap_pit_data_v17") ||
@@ -562,7 +577,7 @@ function isUserEditingForm() {
 
 function saveData(touchTimestamp = true, syncRemote = true, skipAdminReRender = false) {
   if (touchTimestamp) data.lastUpdated = formatNowCzech();
-  localStorage.setItem("lap_pit_data_v19", JSON.stringify(data));
+  localStorage.setItem("lap_pit_data_v20", JSON.stringify(data));
   renderAll({ skipAdmin: skipAdminReRender });
 
   if (syncRemote && !isSyncingFromRemote) {
@@ -575,7 +590,7 @@ async function initRealtimeSync() {
     const remote = await fetchRemoteData();
     if (remote) {
       data = remote;
-      localStorage.setItem("lap_pit_data_v19", JSON.stringify(data));
+      localStorage.setItem("lap_pit_data_v20", JSON.stringify(data));
       renderAll();
     } else {
       await pushRemoteData(data);
@@ -590,7 +605,7 @@ async function initRealtimeSync() {
       if (JSON.stringify(data) !== JSON.stringify(latest)) {
         isSyncingFromRemote = true;
         data = latest;
-        localStorage.setItem("lap_pit_data_v19", JSON.stringify(data));
+        localStorage.setItem("lap_pit_data_v20", JSON.stringify(data));
         renderAll();
         if (activePlayerModalId !== null) openPlayerDetailModal(activePlayerModalId, true);
         isSyncingFromRemote = false;
@@ -879,9 +894,9 @@ function rollEnchantFromCatalog(catalog, currentEnchants, checkPantsIncompatibil
 function buildEnchantCatalogHtml(catalog, deleteAttrName) {
   const list = Array.isArray(catalog) ? catalog : [];
   const byRarity = [
-    { key: "common", title: "⚪ Common Enchanty (Šedá • 60 %)", items: list.filter(e => e.rarity === "common") },
+    { key: "common", title: "⚪ Common Enchanty (Šedá • 65 %)", items: list.filter(e => e.rarity === "common") },
     { key: "rare", title: "🔵 Rare Enchanty (Modrá • 30 %)", items: list.filter(e => e.rarity === "rare") },
-    { key: "epic", title: "🟣 Epic Enchanty (Fialová • 10 %)", items: list.filter(e => e.rarity === "epic") }
+    { key: "epic", title: "🟣 Epic Enchanty (Fialová • 5 %)", items: list.filter(e => e.rarity === "epic") }
   ];
 
   return byRarity.map(group => `
@@ -903,7 +918,7 @@ function buildEnchantCatalogHtml(catalog, deleteAttrName) {
   `).join("");
 }
 
-/* PANTS */
+/* PANTS (HNED JAKO U MEČŮ) */
 function getColorObj(colorId) {
   return PANTS_COLORS.find(c => c.id === colorId) || PANTS_COLORS[0];
 }
@@ -912,52 +927,36 @@ function pickRandomPantsColor() {
   return PANTS_COLORS[Math.floor(Math.random() * PANTS_COLORS.length)];
 }
 
-function openPantsCrate() {
+function startEnchantPants() {
   if (!isLoggedIn()) return openAuthModal();
 
-  const chestTier = Number(document.getElementById("pantsChestTier")?.value || 10);
-  const chanceByTier = { 8: 6, 9: 8, 10: 10 };
-  const chance = chanceByTier[chestTier] ?? 8;
+  const droppedColor = pickRandomPantsColor();
+  pantsState.pantsStartedCount += 1;
+  pantsState.currentPants = {
+    id: `pants_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    colorId: droppedColor.id,
+    name: droppedColor.name,
+    tier: 0,
+    enchants: []
+  };
 
-  pantsState.cratesOpened += 1;
-  const hit = Math.random() * 100 < chance;
-  const statusEl = document.getElementById("pantsCrateStatus");
-
-  if (hit) {
-    const droppedColor = pickRandomPantsColor();
-    pantsState.pantsDroppedCount += 1;
-    pantsState.currentPants = {
-      id: `pants_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      colorId: droppedColor.id,
-      tier: 0,
-      enchants: [],
-      fromChest: `Tier ${chestTier} Bedna`
-    };
-    const msg = `Gratuluju získal si ${droppedColor.name}`;
-    if (statusEl) {
-      statusEl.className = "pants-status-box hit";
-      statusEl.innerHTML = `🎉 <strong>${escapeHtml(msg)}!</strong> Teď je můžeš enchantovat přes Tier 1 → Tier 2 → Tier 3.`;
-    }
-    showToast(`🎉 ${msg}!`);
-  } else {
-    const missMsg = "Nevadi, zkus to priste";
-    if (statusEl) {
-      statusEl.className = "pants-status-box miss";
-      statusEl.innerHTML = `❌ <strong>${escapeHtml(missMsg)}</strong>`;
-    }
-    showToast(missMsg);
+  const statusEl = document.getElementById("pantsStatusBox");
+  if (statusEl) {
+    statusEl.className = "pants-status-box hit";
+    statusEl.innerHTML = `👖 <strong>${escapeHtml(droppedColor.name)} připraveny!</strong> Teď je můžeš enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
   }
 
+  showToast(`👖 ${droppedColor.name} připraveny k enchantování!`);
   renderPantsTab();
 }
 
 function resetCurrentPants() {
   if (!isLoggedIn()) return openAuthModal();
   pantsState.currentPants = null;
-  const statusEl = document.getElementById("pantsCrateStatus");
+  const statusEl = document.getElementById("pantsStatusBox");
   if (statusEl) {
     statusEl.className = "pants-status-box";
-    statusEl.innerHTML = `Vyber <strong>Tier 8</strong>, <strong>Tier 9</strong> nebo <strong>Tier 10</strong> bednu a klikni na <strong>🎁 Vyzvednout bednu</strong>.`;
+    statusEl.innerHTML = `Klikni na <strong>👖 Enchantnout kalhoty</strong> a začni je postupně vylepšovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
   }
   renderPantsTab();
 }
@@ -1043,8 +1042,7 @@ function renderPantsTab() {
   const statsRow = document.getElementById("pantsStatsRow");
   if (statsRow) {
     statsRow.innerHTML = `
-      <span>Otevřené bedny: <strong>${pantsState.cratesOpened}</strong></span>
-      <span>Padlé panty: <strong>${pantsState.pantsDroppedCount}</strong></span>
+      <span>Vytvořené kalhoty: <strong>${pantsState.pantsStartedCount}</strong></span>
       <span>Moje T3: <strong>${mySavedPants.length}</strong></span>
     `;
   }
@@ -1055,15 +1053,15 @@ function renderPantsTab() {
     if (!p) {
       workbench.innerHTML = `
         <div class="pants-item-card">
-          <div class="player-name">Čeká na drop pantů z bedny</div>
+          <div class="player-name">Žádné aktivní kalhoty na stole</div>
           <p class="muted-text mt-6">
-            Jakmile ti z bedny padnou náhodné panty (<strong>Red</strong>, <strong>Green</strong>, <strong>Blue</strong> nebo <strong>Yellow</strong>), můžeš je zde postupně enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.
+            Klikni vlevo na tlačítko <strong>👖 Enchantnout kalhoty</strong> a poté postupně přidávej enchanty přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.
           </p>
         </div>
       `;
     } else {
       const col = getColorObj(p.colorId);
-      const tierLabel = p.tier === 0 ? "Čisté panty (Tier 0)" : `Tier ${p.tier} Panty`;
+      const tierLabel = p.tier === 0 ? "Čisté kalhoty (Tier 0)" : `Tier ${p.tier} Kalhoty`;
       const enchantsHtml = p.enchants.length
         ? p.enchants.map(e => `
             <div class="enchant-line border-${escapeHtml(e.rarity)}">
@@ -1087,7 +1085,7 @@ function renderPantsTab() {
               <strong class="player-name">${escapeHtml(col.name)}</strong>
               <span class="player-sub">• ${escapeHtml(tierLabel)}</span>
             </div>
-            <span class="obj-badge">${escapeHtml(p.fromChest || "Bedna")}</span>
+            <span class="obj-badge">Tier ${p.tier}/3</span>
           </div>
           ${enchantsHtml}
           <div class="actions-row">${actionBtnHtml}</div>
@@ -1776,7 +1774,7 @@ function renderPodium() {
 
   podiumGrid.innerHTML = sorted.slice(0, 3).map((p, i) => {
     const isMe = activeNick && p.nick.toLowerCase() === activeNick;
-    const safeRank = ["Leader", "Co-leader", "Elder", "Member"].includes(p.rank) ? p.rank : "Member";
+    const safeRank = getRankCssClass(p.rank);
     return `
       <div class="podium-card rank-${i + 1}" data-player-id="${p.id}">
         <div class="podium-head">
@@ -1785,7 +1783,7 @@ function renderPodium() {
           <div>
             <div class="player-name">${escapeHtml(getPlayerDisplayTitle(p))} ${isMe ? "• Ty" : ""}</div>
             <div class="player-sub">
-              <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
+              <span class="rank-pill rank-${safeRank}">${escapeHtml(p.rank)}</span>
               Prestige ${p.prestige}
             </div>
           </div>
@@ -1847,7 +1845,7 @@ function renderRoster() {
 
   rosterGrid.innerHTML = list.map(p => {
     const isMe = activeNick && p.nick.toLowerCase() === activeNick;
-    const safeRank = ["Leader", "Co-leader", "Elder", "Member"].includes(p.rank) ? p.rank : "Member";
+    const safeRank = getRankCssClass(p.rank);
     const comments = Array.isArray(p.comments) ? p.comments : [];
     const latestCommentHtml =
       comments.length > 0
@@ -1871,7 +1869,7 @@ function renderRoster() {
             <div>
               <div class="player-name">${escapeHtml(getPlayerDisplayTitle(p))} ${isMe ? "• Ty" : ""}</div>
               <div class="player-sub">
-                <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
+                <span class="rank-pill rank-${safeRank}">${escapeHtml(p.rank)}</span>
                 Prestige ${p.prestige}
               </div>
             </div>
@@ -2271,7 +2269,7 @@ function applyObjectiveFormToData(objId, triggerSave = false) {
     showToast(`Uloženo a propsáno na přehled: ${obj.title}`);
   } else {
     data.lastUpdated = formatNowCzech();
-    localStorage.setItem("lap_pit_data_v19", JSON.stringify(data));
+    localStorage.setItem("lap_pit_data_v20", JSON.stringify(data));
     renderObjectives();
     renderPodium();
     renderRoster();
@@ -2355,10 +2353,11 @@ function renderAdmin() {
 
   const playersWrap = document.getElementById("adminPlayersList");
   if (playersWrap) {
-    const ranks = ["Member", "Elder", "Co-leader", "Leader"];
+    const ranks = ["Member", "Elder", "Co-leader", "Leader", "plešingr"];
     playersWrap.innerHTML = data.players.map(p => {
-      const safeRank = ranks.includes(p.rank) ? p.rank : "Member";
-      const rankOpts = ranks.map(r => `<option value="${r}" ${safeRank === r ? "selected" : ""}>${r}</option>`).join("");
+      const rankList = ranks.includes(p.rank) ? ranks : [...ranks, p.rank];
+      const safeRank = getRankCssClass(p.rank);
+      const rankOpts = rankList.map(r => `<option value="${escapeHtml(r)}" ${p.rank === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("");
       const deathsVal = Math.max(0, Number(p.deaths) || 0);
       const sigilsVal = Math.max(0, Number(p.sigils) || 0);
       const inputsHtml = data.objectives.length
@@ -2376,7 +2375,7 @@ function renderAdmin() {
             <img class="skin-head skin-head-sm" src="${getMcHeadUrl(p.nick, 28)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
             <div>
               <strong>${escapeHtml(getPlayerDisplayTitle(p))}</strong>
-              <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
+              <span class="rank-pill rank-${safeRank}">${escapeHtml(p.rank)}</span>
               <span class="player-sub">Prestige ${p.prestige} • Smrti ${deathsVal} • Sigils ${sigilsVal}</span>
             </div>
           </div>
@@ -2847,7 +2846,7 @@ function bindStaticEvents() {
   document.getElementById("rankFilterSelect")?.addEventListener("change", renderRoster);
   document.getElementById("sortSelect")?.addEventListener("change", renderRoster);
 
-  document.getElementById("openPantsCrateBtn")?.addEventListener("click", openPantsCrate);
+  document.getElementById("startEnchantPantsBtn")?.addEventListener("click", startEnchantPants);
   document.getElementById("resetCurrentPantsBtn")?.addEventListener("click", resetCurrentPants);
   document.getElementById("addCustomEnchantBtn")?.addEventListener("click", addCustomEnchant);
   document.getElementById("resetEnchantsBtn")?.addEventListener("click", resetEnchantsToDefault);
