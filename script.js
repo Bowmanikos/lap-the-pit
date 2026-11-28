@@ -165,7 +165,7 @@ function createInitialPlayers() {
     { id: 16, nick: "CLSAirlines", rank: "Member", prestige: 16, weeklyGoal: 1000 },
     { id: 17, nick: "SomFrajerMore", rank: "Member", prestige: 15, weeklyGoal: 1000 },
     { id: 18, nick: "Tronndd", rank: "Member", prestige: 20, weeklyGoal: 1000 }
-    { id: 19, nick: "jflbdghsg", rank: "PLESINGR", prestige: 31, weeklyGoal: 1000 }
+    
   ];
 
   return baseList.map(p => ({
