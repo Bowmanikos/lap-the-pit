@@ -24,7 +24,6 @@ const ACCOUNTS = [
   { username: "feroslav", mcNick: "CLSAirlines", password: "feroslav115", role: "user" },
   { username: "somfrajer", mcNick: "SomFrajerMore", password: "somfrajer116", role: "user" },
   { username: "trond", mcNick: "Tronndd", password: "trond117", role: "user" }
-  
 ];
 
 const PANTS_COLORS = [
@@ -165,7 +164,6 @@ function createInitialPlayers() {
     { id: 16, nick: "CLSAirlines", rank: "Member", prestige: 16, weeklyGoal: 1000 },
     { id: 17, nick: "SomFrajerMore", rank: "Member", prestige: 15, weeklyGoal: 1000 },
     { id: 18, nick: "Tronndd", rank: "Member", prestige: 20, weeklyGoal: 1000 }
-    
   ];
 
   return baseList.map(p => ({
