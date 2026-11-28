@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LAP The Pit • Guildovní Tracker</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="snowfall-layer" id="snowfallLayer" aria-hidden="true"></div>
@@ -18,6 +18,7 @@
 
       <nav class="nav-tabs" aria-label="Hlavní navigace">
         <button type="button" class="nav-tab active" data-tab="overview">Přehled</button>
+        <button type="button" class="nav-tab" data-tab="players">Seznam hráčů</button>
         <button type="button" class="nav-tab" data-tab="objectives">Objectives</button>
         <button type="button" class="nav-tab" data-tab="pants">Pants</button>
         <button type="button" class="nav-tab" data-tab="swords">Swords</button>
@@ -29,7 +30,7 @@
 
       <div class="auth-controls">
         <div class="user-pill hidden" id="authUserPill">
-          <img id="authUserAvatar" src="" alt="Avatar" width="28" height="28" />
+          <img id="authUserAvatar" src="" alt="Avatar" width="24" height="24" />
           <span id="authUserName">Hráč</span>
           <span class="role-tag" id="authUserRole">USER</span>
         </div>
@@ -40,7 +41,7 @@
   </header>
 
   <main class="container">
-    <!-- PŘEHLED -->
+    <!-- PŘEHLED (bez seznamu hráčů) -->
     <section class="tab-content active" id="tab-overview">
       <div class="section-header-row">
         <div>
@@ -65,10 +66,13 @@
 
       <h2 class="section-heading">🏆 Top 3 přispěvatelé</h2>
       <div class="podium-grid" id="podiumGrid"></div>
+    </section>
 
+    <!-- SEZNAM HRÁČŮ -->
+    <section class="tab-content" id="tab-players">
       <div class="roster-toolbar">
         <div>
-          <h2 class="section-heading mb-0">👥 Soupiska členů</h2>
+          <h1 class="mt-0 mb-0">👥 Seznam hráčů</h1>
           <p class="muted-text" id="playersCountSubtitle">Členové guildy</p>
         </div>
         <div class="filter-controls">
@@ -444,7 +448,7 @@
     <div class="modal-card modal-card-wide">
       <div class="modal-head">
         <div class="player-modal-header">
-          <img class="skin-head" id="playerModalAvatar" src="" alt="Avatar hráče" width="48" height="48" />
+          <img class="skin-head" id="playerModalAvatar" src="" alt="Avatar hráče" width="38" height="38" />
           <div>
             <h2 id="playerModalNick">Hráč</h2>
             <div class="player-sub" id="playerModalMeta">Rank • Prestige</div>
@@ -458,6 +462,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
