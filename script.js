@@ -918,7 +918,7 @@ function buildEnchantCatalogHtml(catalog, deleteAttrName) {
   `).join("");
 }
 
-/* PANTS (HNED JAKO U MEČŮ) */
+/* PANTS */
 function getColorObj(colorId) {
   return PANTS_COLORS.find(c => c.id === colorId) || PANTS_COLORS[0];
 }
