@@ -11,7 +11,8 @@
   --red: #ef4444;
   --red-dark: #b91c1c;
   --gold: #eab308;
-  --blue: #38bdf8;
+  --blue: #2563eb;
+  --purple: #9333ea;
 }
 
 * {
@@ -194,8 +195,8 @@ html, body {
   font-size: 0.68rem;
   padding: 1px 6px;
   border-radius: 6px;
-  background: rgba(56, 189, 248, 0.18);
-  color: #7dd3fc;
+  background: rgba(37, 99, 235, 0.28);
+  color: #93c5fd;
 }
 
 .role-tag.admin {
@@ -479,8 +480,8 @@ textarea:focus {
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+  background: rgba(37, 99, 235, 0.24);
+  color: #93c5fd;
 }
 
 .obj-badge.reward {
@@ -628,8 +629,8 @@ textarea:focus {
 
 .rank-Leader { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
 .rank-Co-leader { background: rgba(234, 179, 8, 0.22); color: #fde047; }
-.rank-Elder { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
-.rank-plešingr { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; }
+.rank-Elder { background: rgba(37, 99, 235, 0.28); color: #93c5fd; }
+.rank-plešingr { background: rgba(147, 51, 234, 0.3); color: #e9d5ff; }
 
 .completion-box {
   display: flex;
@@ -727,7 +728,7 @@ textarea:focus {
 }
 
 .roster-card:hover {
-  border-color: rgba(56, 189, 248, 0.45);
+  border-color: rgba(59, 130, 246, 0.55);
 }
 
 .roster-card-top {
@@ -817,9 +818,9 @@ textarea:focus {
 
 .pants-item-card.color-red { border-color: rgba(239, 68, 68, 0.5); }
 .pants-item-card.color-green { border-color: rgba(34, 197, 94, 0.5); }
-.pants-item-card.color-blue { border-color: rgba(56, 189, 248, 0.5); }
+.pants-item-card.color-blue { border-color: rgba(37, 99, 235, 0.65); }
 .pants-item-card.color-yellow { border-color: rgba(234, 179, 8, 0.5); }
-.pants-item-card.sword-card { border-color: rgba(168, 85, 247, 0.45); }
+.pants-item-card.sword-card { border-color: rgba(147, 51, 234, 0.6); }
 
 .pants-swatch {
   display: inline-block;
@@ -832,7 +833,7 @@ textarea:focus {
 
 .swatch-red { background: #ef4444; }
 .swatch-green { background: #22c55e; }
-.swatch-blue { background: #38bdf8; }
+.swatch-blue { background: #2563eb; }
 .swatch-yellow { background: #eab308; }
 
 .enchant-line {
@@ -844,8 +845,14 @@ textarea:focus {
 }
 
 .enchant-line.border-common { border-left-color: #94a3b8; }
-.enchant-line.border-rare { border-left-color: #38bdf8; }
-.enchant-line.border-epic { border-left-color: #c084fc; }
+.enchant-line.border-rare {
+  border-left-color: #2563eb;
+  background: rgba(37, 99, 235, 0.12);
+}
+.enchant-line.border-epic {
+  border-left-color: #9333ea;
+  background: rgba(147, 51, 234, 0.15);
+}
 
 .enchant-line-top {
   display: flex;
@@ -856,20 +863,37 @@ textarea:focus {
 }
 
 .enchant-name-common { color: #e2e8f0; }
-.enchant-name-rare { color: #7dd3fc; }
-.enchant-name-epic { color: #d8b4fe; }
+.enchant-name-rare {
+  color: #60a5fa;
+  font-weight: 800;
+}
+.enchant-name-epic {
+  color: #c084fc;
+  font-weight: 800;
+}
 
 .rarity-pill {
   font-size: 0.68rem;
-  font-weight: 700;
-  padding: 2px 6px;
+  font-weight: 800;
+  padding: 2px 7px;
   border-radius: 999px;
   text-transform: uppercase;
 }
 
-.rarity-common { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
-.rarity-rare { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
-.rarity-epic { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; }
+.rarity-common {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+.rarity-rare {
+  background: rgba(37, 99, 235, 0.34);
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  color: #93c5fd;
+}
+.rarity-epic {
+  background: rgba(147, 51, 234, 0.38);
+  border: 1px solid rgba(192, 132, 252, 0.65);
+  color: #e9d5ff;
+}
 
 /* OZNÁMENÍ & ANKETY */
 .announcement-card,
