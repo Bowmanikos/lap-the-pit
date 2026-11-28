@@ -23,7 +23,8 @@ const ACCOUNTS = [
   { username: "kerry", mcNick: "Kerry_rp", password: "kerry114", role: "user" },
   { username: "feroslav", mcNick: "CLSAirlines", password: "feroslav115", role: "user" },
   { username: "somfrajer", mcNick: "SomFrajerMore", password: "somfrajer116", role: "user" },
-  { username: "trond", mcNick: "Tronndd", password: "trond117", role: "user" }
+  { username: "trond", mcNick: "Tronndd", password: "trond117", role: "user" },
+  { username: "viky", mcNick: "jflbdghsg", realName: "Viky", password: "viky118", role: "user" }
 ];
 
 const PANTS_COLORS = [
@@ -153,7 +154,8 @@ function createInitialPlayers() {
     { id: 15, nick: "Kerry_rp", rank: "Member", prestige: 22, weeklyGoal: 1000 },
     { id: 16, nick: "CLSAirlines", rank: "Member", prestige: 16, weeklyGoal: 1000 },
     { id: 17, nick: "SomFrajerMore", rank: "Member", prestige: 15, weeklyGoal: 1000 },
-    { id: 18, nick: "Tronndd", rank: "Member", prestige: 20, weeklyGoal: 1000 }
+    { id: 18, nick: "Tronndd", rank: "Member", prestige: 20, weeklyGoal: 1000 },
+    { id: 19, nick: "jflbdghsg", realName: "Viky", rank: "Member", prestige: 31, weeklyGoal: 1000 }
   ];
 
   return baseList.map(p => ({
@@ -163,6 +165,33 @@ function createInitialPlayers() {
     contrib: { obj_xmas_1: 0, obj_xmas_2: 0 },
     comments: []
   }));
+}
+
+function ensureVikyPlayer(playersList) {
+  const arr = Array.isArray(playersList) ? playersList : [];
+  const exists = arr.some(
+    p =>
+      String(p?.nick || "").trim().toLowerCase() === "jflbdghsg" ||
+      String(p?.realName || "").trim().toLowerCase() === "viky"
+  );
+  if (exists) return arr;
+
+  const maxId = arr.reduce((m, p) => Math.max(m, Number(p?.id) || 0), 0);
+  return [
+    ...arr,
+    {
+      id: maxId + 1,
+      nick: "jflbdghsg",
+      realName: "Viky",
+      rank: "Member",
+      prestige: 31,
+      weeklyGoal: 1000,
+      deaths: 0,
+      sigils: 0,
+      contrib: { obj_xmas_1: 0, obj_xmas_2: 0 },
+      comments: []
+    }
+  ];
 }
 
 function createInitialObjectives() {
@@ -320,6 +349,12 @@ function getMcHeadUrl(nick, size = 38) {
   return `https://mc-heads.net/avatar/${encodeURIComponent(nick || "MHF_Steve")}/${size}`;
 }
 
+function getPlayerDisplayTitle(player) {
+  const realName = String(player?.realName || "").trim();
+  if (!realName) return String(player?.nick || "Hráč");
+  return `${player.nick} (${realName})`;
+}
+
 function parseOptionalTierGoal(val) {
   if (val === null || val === undefined || String(val).trim() === "") return null;
   const num = Number(val);
@@ -383,6 +418,7 @@ function normalizePlayer(p, idx = 0) {
     ...safeP,
     id: safeP.id ?? idx + 1,
     nick: String(safeP.nick || `Hráč ${idx + 1}`),
+    realName: safeP.realName ? String(safeP.realName) : "",
     rank: safeP.rank || "Member",
     prestige: Math.max(0, Math.min(100, Number(safeP.prestige) || 0)),
     weeklyGoal: Math.max(0, Number(safeP.weeklyGoal) || 0),
@@ -444,6 +480,8 @@ function hydrateData(parsed) {
 
   const rawPlayers = toArray(src.players);
   const rawObjectives = toArray(src.objectives);
+  const normalizedPlayers =
+    rawPlayers.length > 0 ? rawPlayers.map(normalizePlayer) : base.players;
 
   return {
     ...base,
@@ -460,7 +498,7 @@ function hydrateData(parsed) {
       pinned: Boolean(a?.pinned)
     })),
     polls: toArray(src.polls).map(normalizePoll),
-    players: rawPlayers.length > 0 ? rawPlayers.map(normalizePlayer) : base.players,
+    players: ensureVikyPlayer(normalizedPlayers),
     history: toArray(src.history)
   };
 }
@@ -485,10 +523,11 @@ function loadData() {
       const raw = window.location.hash.replace("#pit=", "");
       const parsed = JSON.parse(decodeBase64Utf8(raw));
       const hydrated = hydrateData(parsed);
-      localStorage.setItem("lap_pit_data_v18", JSON.stringify(hydrated));
+      localStorage.setItem("lap_pit_data_v19", JSON.stringify(hydrated));
       return hydrated;
     }
     const saved =
+      localStorage.getItem("lap_pit_data_v19") ||
       localStorage.getItem("lap_pit_data_v18") ||
       localStorage.getItem("lap_pit_data_v17") ||
       localStorage.getItem("lap_pit_data_v16");
@@ -523,7 +562,7 @@ function isUserEditingForm() {
 
 function saveData(touchTimestamp = true, syncRemote = true, skipAdminReRender = false) {
   if (touchTimestamp) data.lastUpdated = formatNowCzech();
-  localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
+  localStorage.setItem("lap_pit_data_v19", JSON.stringify(data));
   renderAll({ skipAdmin: skipAdminReRender });
 
   if (syncRemote && !isSyncingFromRemote) {
@@ -536,7 +575,7 @@ async function initRealtimeSync() {
     const remote = await fetchRemoteData();
     if (remote) {
       data = remote;
-      localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
+      localStorage.setItem("lap_pit_data_v19", JSON.stringify(data));
       renderAll();
     } else {
       await pushRemoteData(data);
@@ -551,7 +590,7 @@ async function initRealtimeSync() {
       if (JSON.stringify(data) !== JSON.stringify(latest)) {
         isSyncingFromRemote = true;
         data = latest;
-        localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
+        localStorage.setItem("lap_pit_data_v19", JSON.stringify(data));
         renderAll();
         if (activePlayerModalId !== null) openPlayerDetailModal(activePlayerModalId, true);
         isSyncingFromRemote = false;
@@ -1624,7 +1663,7 @@ function openPlayerDetailModal(playerId, preserveInputValue = false) {
   const sharePct = getPlayerOverallSharePct(player);
 
   document.getElementById("playerModalAvatar").src = getMcHeadUrl(player.nick, 38);
-  document.getElementById("playerModalNick").textContent = player.nick;
+  document.getElementById("playerModalNick").textContent = getPlayerDisplayTitle(player);
   document.getElementById("playerModalMeta").textContent = `${player.rank} • Prestige ${player.prestige}`;
 
   const goalPct =
@@ -1744,7 +1783,7 @@ function renderPodium() {
           <div class="rank-badge">${medals[i]}</div>
           <img class="skin-head" src="${getMcHeadUrl(p.nick, 38)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
           <div>
-            <div class="player-name">${escapeHtml(p.nick)} ${isMe ? "• Ty" : ""}</div>
+            <div class="player-name">${escapeHtml(getPlayerDisplayTitle(p))} ${isMe ? "• Ty" : ""}</div>
             <div class="player-sub">
               <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
               Prestige ${p.prestige}
@@ -1773,10 +1812,13 @@ function renderRoster() {
 
   const list = data.players
     .map(p => ({ ...p, sharePct: getPlayerOverallSharePct(p), totalUnits: getPlayerTotalUnits(p) }))
-    .filter(p => p.nick.toLowerCase().includes(search))
+    .filter(p => {
+      const hay = `${p.nick} ${p.realName || ""}`.toLowerCase();
+      return hay.includes(search);
+    })
     .filter(p => rankFilter === "all" || p.rank === rankFilter)
     .sort((a, b) => {
-      if (sortBy === "nick") return a.nick.localeCompare(b.nick, "cs");
+      if (sortBy === "nick") return getPlayerDisplayTitle(a).localeCompare(getPlayerDisplayTitle(b), "cs");
       if (sortBy === "prestige") return (b.prestige || 0) - (a.prestige || 0);
       if (sortBy === "deaths") return (b.deaths || 0) - (a.deaths || 0);
       if (sortBy === "sigils") return (b.sigils || 0) - (a.sigils || 0);
@@ -1827,7 +1869,7 @@ function renderRoster() {
           <div class="roster-user-info">
             <img class="skin-head" src="${getMcHeadUrl(p.nick, 38)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
             <div>
-              <div class="player-name">${escapeHtml(p.nick)} ${isMe ? "• Ty" : ""}</div>
+              <div class="player-name">${escapeHtml(getPlayerDisplayTitle(p))} ${isMe ? "• Ty" : ""}</div>
               <div class="player-sub">
                 <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
                 Prestige ${p.prestige}
@@ -2229,7 +2271,7 @@ function applyObjectiveFormToData(objId, triggerSave = false) {
     showToast(`Uloženo a propsáno na přehled: ${obj.title}`);
   } else {
     data.lastUpdated = formatNowCzech();
-    localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
+    localStorage.setItem("lap_pit_data_v19", JSON.stringify(data));
     renderObjectives();
     renderPodium();
     renderRoster();
@@ -2333,7 +2375,7 @@ function renderAdmin() {
           <div class="admin-player-head">
             <img class="skin-head skin-head-sm" src="${getMcHeadUrl(p.nick, 28)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
             <div>
-              <strong>${escapeHtml(p.nick)}</strong>
+              <strong>${escapeHtml(getPlayerDisplayTitle(p))}</strong>
               <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
               <span class="player-sub">Prestige ${p.prestige} • Smrti ${deathsVal} • Sigils ${sigilsVal}</span>
             </div>
@@ -2471,6 +2513,7 @@ function addPlayer() {
   data.players.push({
     id: Date.now(),
     nick,
+    realName: "",
     rank,
     prestige,
     weeklyGoal,
@@ -2502,7 +2545,7 @@ function updatePlayerMeta(playerId, field, val) {
 
   saveData();
   if (activePlayerModalId === playerId) openPlayerDetailModal(playerId, true);
-  showToast(`Upraveno u hráče ${player.nick}.`);
+  showToast(`Upraveno u hráče ${getPlayerDisplayTitle(player)}.`);
 }
 
 function updatePlayerContrib(playerId, objId, val) {
@@ -2543,6 +2586,7 @@ function closeWeek() {
     players: data.players
       .map(p => ({
         nick: p.nick,
+        realName: p.realName || "",
         rank: p.rank,
         prestige: p.prestige,
         weeklyGoal: p.weeklyGoal || 0,
@@ -2618,7 +2662,7 @@ function renderHistory() {
               : `${(p.totalUnits ?? 0).toLocaleString("cs-CZ")} bodů`;
           return `
             <div class="history-player-row">
-              <span>#${idx + 1} <strong>${escapeHtml(p.nick)}</strong> (${escapeHtml(p.rank)} • P${p.prestige}) • 💀 ${p.deaths ?? 0} • 🔮 ${p.sigils ?? 0}</span>
+              <span>#${idx + 1} <strong>${escapeHtml(getPlayerDisplayTitle(p))}</strong> (${escapeHtml(p.rank)} • P${p.prestige}) • 💀 ${p.deaths ?? 0} • 🔮 ${p.sigils ?? 0}</span>
               <span>${escapeHtml(breakdown)} → <strong class="history-share">${escapeHtml(shareLabel)}</strong></span>
             </div>
           `;
@@ -2662,7 +2706,7 @@ function importBackupJson(event) {
 function copyAllCredentials() {
   if (!isAdmin()) return;
   const lines = ACCOUNTS.map(
-    a => `${a.mcNick} (login: ${a.username}, role: ${a.role}) -> Heslo: ${a.password}`
+    a => `${a.mcNick}${a.realName ? ` (${a.realName})` : ""} (login: ${a.username}, role: ${a.role}) -> Heslo: ${a.password}`
   ).join("\n");
   navigator.clipboard?.writeText(lines)
     .then(() => showToast("Přehled účtů a hesel zkopírován!"))
