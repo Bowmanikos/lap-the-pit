@@ -845,7 +845,6 @@ function switchTab(tab) {
   document.querySelector(`.nav-tab[data-tab="${tab}"]`)?.classList.add("active");
 }
 
-/* ENCHANT ROLLER */
 function pickRandomRarity() {
   const total = RARITY_WEIGHTS.common + RARITY_WEIGHTS.rare + RARITY_WEIGHTS.epic;
   let r = Math.random() * total;
@@ -895,8 +894,8 @@ function buildEnchantCatalogHtml(catalog, deleteAttrName) {
   const list = Array.isArray(catalog) ? catalog : [];
   const byRarity = [
     { key: "common", title: "⚪ Common Enchanty (Šedá • 65 %)", items: list.filter(e => e.rarity === "common") },
-    { key: "rare", title: "🔵 Rare Enchanty (Modrá • 30 %)", items: list.filter(e => e.rarity === "rare") },
-    { key: "epic", title: "🟣 Epic Enchanty (Fialová • 5 %)", items: list.filter(e => e.rarity === "epic") }
+    { key: "rare", title: "🔵 Rare Enchanty (Výrazná modrá • 30 %)", items: list.filter(e => e.rarity === "rare") },
+    { key: "epic", title: "🟣 Epic Enchanty (Výrazná fialová • 5 %)", items: list.filter(e => e.rarity === "epic") }
   ];
 
   return byRarity.map(group => `
@@ -918,7 +917,6 @@ function buildEnchantCatalogHtml(catalog, deleteAttrName) {
   `).join("");
 }
 
-/* PANTS */
 function getColorObj(colorId) {
   return PANTS_COLORS.find(c => c.id === colorId) || PANTS_COLORS[0];
 }
@@ -937,7 +935,8 @@ function startEnchantPants() {
     colorId: droppedColor.id,
     name: droppedColor.name,
     tier: 0,
-    enchants: []
+    enchants: [],
+    awaitingCollectionChoice: false
   };
 
   const statusEl = document.getElementById("pantsStatusBox");
@@ -964,7 +963,7 @@ function resetCurrentPants() {
 function enchantCurrentPantsStep() {
   if (!isLoggedIn()) return openAuthModal();
   const p = pantsState.currentPants;
-  if (!p || p.tier >= 3) return;
+  if (!p || p.tier >= 3 || p.awaitingCollectionChoice) return;
 
   const rolled = rollEnchantFromCatalog(data.enchantCatalog, p.enchants, true);
   if (!rolled) return showToast("V katalogu nejsou dostupné žádné enchanty.");
@@ -973,18 +972,51 @@ function enchantCurrentPantsStep() {
   p.enchants.push(rolled);
 
   if (p.tier === 3) {
-    const mySaved = getUserSavedItems("lap_pit_saved_pants");
-    mySaved.unshift({
-      ...cloneData(p),
-      owner: getCurrentActorNick(),
-      createdAt: formatNowCzech()
-    });
-    setUserSavedItems("lap_pit_saved_pants", mySaved);
-    showToast(`✨ Dokončeny Tier 3 ${getColorObj(p.colorId).name}!`);
+    p.awaitingCollectionChoice = true;
+    showToast(`✨ Tier 3 ${getColorObj(p.colorId).name} hotové! Vyber, zda je chceš do sbírky.`);
   } else {
     showToast(`✨ Enchantnuto na Tier ${p.tier} (${rolled.name} ${ROMAN_TIERS[rolled.level]})`);
   }
 
+  renderPantsTab();
+}
+
+function saveCurrentPantsToCollection() {
+  if (!isLoggedIn()) return openAuthModal();
+  const p = pantsState.currentPants;
+  if (!p || p.tier < 3) return;
+
+  const mySaved = getUserSavedItems("lap_pit_saved_pants");
+  mySaved.unshift({
+    ...cloneData(p),
+    awaitingCollectionChoice: false,
+    owner: getCurrentActorNick(),
+    createdAt: formatNowCzech()
+  });
+  setUserSavedItems("lap_pit_saved_pants", mySaved);
+  pantsState.currentPants = null;
+
+  const statusEl = document.getElementById("pantsStatusBox");
+  if (statusEl) {
+    statusEl.className = "pants-status-box hit";
+    statusEl.innerHTML = `🏅 <strong>Kalhoty byly přidány do tvé sbírky!</strong> Klikni na <strong>👖 Enchantnout kalhoty</strong> pro další kus.`;
+  }
+
+  showToast("🏅 Tier 3 kalhoty přidány do sbírky!");
+  renderPantsTab();
+}
+
+function discardCurrentPants() {
+  if (!isLoggedIn()) return openAuthModal();
+  pantsState.currentPants = null;
+
+  const statusEl = document.getElementById("pantsStatusBox");
+  if (statusEl) {
+    statusEl.className = "pants-status-box";
+    statusEl.innerHTML = `🗑️ <strong>Kalhoty nebyly přidány do sbírky.</strong> Klikni na <strong>👖 Enchantnout kalhoty</strong> pro nový kus.`;
+  }
+
+  showToast("Kalhoty nebyly do sbírky přidány.");
   renderPantsTab();
 }
 
@@ -1043,7 +1075,7 @@ function renderPantsTab() {
   if (statsRow) {
     statsRow.innerHTML = `
       <span>Vytvořené kalhoty: <strong>${pantsState.pantsStartedCount}</strong></span>
-      <span>Moje T3: <strong>${mySavedPants.length}</strong></span>
+      <span>Ve sbírce T3: <strong>${mySavedPants.length}</strong></span>
     `;
   }
 
@@ -1073,9 +1105,21 @@ function renderPantsTab() {
           `).join("")
         : `<p class="muted-text mt-10">Zatím žádné enchanty. Klikni pro enchantnutí na <strong>Tier 1</strong>.</p>`;
 
-      const actionBtnHtml = p.tier < 3
-        ? `<button type="button" class="btn btn-green" id="enchantStepBtn">✨ Enchantnout na Tier ${p.tier + 1}</button>`
-        : `<div class="completion-box mt-12 mb-0"><span>Stav itemu</span><strong>✅ HOTOVO • TIER 3 PANTY</strong></div>`;
+      let actionAreaHtml = "";
+      if (p.tier < 3) {
+        actionAreaHtml = `<div class="actions-row"><button type="button" class="btn btn-green" id="enchantStepBtn">✨ Enchantnout na Tier ${p.tier + 1}</button></div>`;
+      } else {
+        actionAreaHtml = `
+          <div class="completion-box mt-12 mb-0">
+            <span>Tier 3 dokončen</span>
+            <strong>Chceš kalhoty do sbírky?</strong>
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn btn-green" id="savePantsToCollectionBtn">➕ Přidat do sbírky</button>
+            <button type="button" class="btn btn-red" id="discardPantsBtn">🗑️ Zahodit (nedávat do sbírky)</button>
+          </div>
+        `;
+      }
 
       workbench.innerHTML = `
         <div class="pants-item-card ${col.cardClass}">
@@ -1088,10 +1132,12 @@ function renderPantsTab() {
             <span class="obj-badge">Tier ${p.tier}/3</span>
           </div>
           ${enchantsHtml}
-          <div class="actions-row">${actionBtnHtml}</div>
+          ${actionAreaHtml}
         </div>
       `;
       document.getElementById("enchantStepBtn")?.addEventListener("click", enchantCurrentPantsStep);
+      document.getElementById("savePantsToCollectionBtn")?.addEventListener("click", saveCurrentPantsToCollection);
+      document.getElementById("discardPantsBtn")?.addEventListener("click", discardCurrentPants);
     }
   }
 
@@ -1101,7 +1147,7 @@ function renderPantsTab() {
   const savedGrid = document.getElementById("savedPantsGrid");
   if (savedGrid) {
     if (mySavedPants.length === 0) {
-      savedGrid.innerHTML = `<p class="muted-text">Zatím nemáš dokončené žádné Tier 3 panty.</p>`;
+      savedGrid.innerHTML = `<p class="muted-text">Ve sbírce zatím nemáš žádné Tier 3 panty. Po dokončení T3 si můžeš vybrat, zda je přidáš.</p>`;
     } else {
       savedGrid.innerHTML = mySavedPants.map(item => {
         const col = getColorObj(item.colorId);
@@ -1133,7 +1179,6 @@ function renderPantsTab() {
   }
 }
 
-/* SWORDS */
 function startEnchantSword() {
   if (!isLoggedIn()) return openAuthModal();
 
@@ -1142,7 +1187,8 @@ function startEnchantSword() {
     id: `sword_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     name: "Mystic Sword",
     tier: 0,
-    enchants: []
+    enchants: [],
+    awaitingCollectionChoice: false
   };
 
   const statusEl = document.getElementById("swordStatusBox");
@@ -1169,7 +1215,7 @@ function resetCurrentSword() {
 function enchantCurrentSwordStep() {
   if (!isLoggedIn()) return openAuthModal();
   const s = swordsState.currentSword;
-  if (!s || s.tier >= 3) return;
+  if (!s || s.tier >= 3 || s.awaitingCollectionChoice) return;
 
   const rolled = rollEnchantFromCatalog(data.swordEnchantCatalog, s.enchants, false);
   if (!rolled) return showToast("V katalogu nejsou dostupné žádné sword enchanty.");
@@ -1178,18 +1224,51 @@ function enchantCurrentSwordStep() {
   s.enchants.push(rolled);
 
   if (s.tier === 3) {
-    const mySaved = getUserSavedItems("lap_pit_saved_swords");
-    mySaved.unshift({
-      ...cloneData(s),
-      owner: getCurrentActorNick(),
-      createdAt: formatNowCzech()
-    });
-    setUserSavedItems("lap_pit_saved_swords", mySaved);
-    showToast("⚔️ Dokončen Tier 3 Mystic Sword!");
+    s.awaitingCollectionChoice = true;
+    showToast("⚔️ Tier 3 Mystic Sword hotový! Vyber, zda ho chceš do sbírky.");
   } else {
     showToast(`✨ Meč enchantnut na Tier ${s.tier} (${rolled.name} ${ROMAN_TIERS[rolled.level]})`);
   }
 
+  renderSwordsTab();
+}
+
+function saveCurrentSwordToCollection() {
+  if (!isLoggedIn()) return openAuthModal();
+  const s = swordsState.currentSword;
+  if (!s || s.tier < 3) return;
+
+  const mySaved = getUserSavedItems("lap_pit_saved_swords");
+  mySaved.unshift({
+    ...cloneData(s),
+    awaitingCollectionChoice: false,
+    owner: getCurrentActorNick(),
+    createdAt: formatNowCzech()
+  });
+  setUserSavedItems("lap_pit_saved_swords", mySaved);
+  swordsState.currentSword = null;
+
+  const statusEl = document.getElementById("swordStatusBox");
+  if (statusEl) {
+    statusEl.className = "pants-status-box hit";
+    statusEl.innerHTML = `🏅 <strong>Meč byl přidán do tvé sbírky!</strong> Klikni na <strong>⚔️ Enchantnout meč</strong> pro další kus.`;
+  }
+
+  showToast("🏅 Tier 3 meč přidán do sbírky!");
+  renderSwordsTab();
+}
+
+function discardCurrentSword() {
+  if (!isLoggedIn()) return openAuthModal();
+  swordsState.currentSword = null;
+
+  const statusEl = document.getElementById("swordStatusBox");
+  if (statusEl) {
+    statusEl.className = "pants-status-box";
+    statusEl.innerHTML = `🗑️ <strong>Meč nebyl přidán do sbírky.</strong> Klikni na <strong>⚔️ Enchantnout meč</strong> pro nový kus.`;
+  }
+
+  showToast("Meč nebyl do sbírky přidán.");
   renderSwordsTab();
 }
 
@@ -1248,7 +1327,7 @@ function renderSwordsTab() {
   if (statsRow) {
     statsRow.innerHTML = `
       <span>Vytvořené meče: <strong>${swordsState.swordsStartedCount}</strong></span>
-      <span>Moje T3: <strong>${mySavedSwords.length}</strong></span>
+      <span>Ve sbírce T3: <strong>${mySavedSwords.length}</strong></span>
     `;
   }
 
@@ -1277,9 +1356,21 @@ function renderSwordsTab() {
           `).join("")
         : `<p class="muted-text mt-10">Zatím žádné enchanty. Klikni pro enchantnutí na <strong>Tier 1</strong>.</p>`;
 
-      const actionBtnHtml = s.tier < 3
-        ? `<button type="button" class="btn btn-green" id="enchantSwordStepBtn">✨ Enchantnout na Tier ${s.tier + 1}</button>`
-        : `<div class="completion-box mt-12 mb-0"><span>Stav zbraně</span><strong>✅ HOTOVO • TIER 3 SWORD</strong></div>`;
+      let actionAreaHtml = "";
+      if (s.tier < 3) {
+        actionAreaHtml = `<div class="actions-row"><button type="button" class="btn btn-green" id="enchantSwordStepBtn">✨ Enchantnout na Tier ${s.tier + 1}</button></div>`;
+      } else {
+        actionAreaHtml = `
+          <div class="completion-box mt-12 mb-0">
+            <span>Tier 3 dokončen</span>
+            <strong>Chceš meč do sbírky?</strong>
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn btn-green" id="saveSwordToCollectionBtn">➕ Přidat do sbírky</button>
+            <button type="button" class="btn btn-red" id="discardSwordBtn">🗑️ Zahodit (nedávat do sbírky)</button>
+          </div>
+        `;
+      }
 
       workbench.innerHTML = `
         <div class="pants-item-card sword-card">
@@ -1291,10 +1382,12 @@ function renderSwordsTab() {
             <span class="obj-badge">Tier ${s.tier}/3</span>
           </div>
           ${enchantsHtml}
-          <div class="actions-row">${actionBtnHtml}</div>
+          ${actionAreaHtml}
         </div>
       `;
       document.getElementById("enchantSwordStepBtn")?.addEventListener("click", enchantCurrentSwordStep);
+      document.getElementById("saveSwordToCollectionBtn")?.addEventListener("click", saveCurrentSwordToCollection);
+      document.getElementById("discardSwordBtn")?.addEventListener("click", discardCurrentSword);
     }
   }
 
@@ -1304,7 +1397,7 @@ function renderSwordsTab() {
   const savedGrid = document.getElementById("savedSwordsGrid");
   if (savedGrid) {
     if (mySavedSwords.length === 0) {
-      savedGrid.innerHTML = `<p class="muted-text">Zatím nemáš dokončené žádné Tier 3 meče.</p>`;
+      savedGrid.innerHTML = `<p class="muted-text">Ve sbírce zatím nemáš žádné Tier 3 meče. Po dokončení T3 si můžeš vybrat, zda ho přidáš.</p>`;
     } else {
       savedGrid.innerHTML = mySavedSwords.map(item => `
         <div class="pants-item-card sword-card">
@@ -1330,7 +1423,6 @@ function renderSwordsTab() {
   }
 }
 
-/* OBJECTIVES & RYSKA */
 function getPlayerContrib(player, objId) {
   return Math.max(0, Number(player.contrib?.[objId]) || 0);
 }
@@ -1553,7 +1645,6 @@ function renderObjectives() {
   }).join("");
 }
 
-/* HRÁČI, KOMENTÁŘE A MODÁL */
 function buildPlayerStatsMiniHtml(player) {
   const commentCount = Array.isArray(player.comments) ? player.comments.length : 0;
   return `
@@ -1884,7 +1975,6 @@ function renderRoster() {
   }).join("");
 }
 
-/* ANNOUNCEMENTS */
 function addAnnouncement() {
   if (!isLoggedIn()) return openAuthModal();
 
@@ -2034,7 +2124,6 @@ function renderAnnouncements() {
   wrap.innerHTML = data.announcements.map(a => buildAnnouncementCardHtml(a, "roleInput")).join("");
 }
 
-/* POLLS */
 function addPoll() {
   if (!isLoggedIn()) return openAuthModal();
 
@@ -2217,7 +2306,6 @@ function renderPolls() {
   wrap.innerHTML = polls.map(p => buildPollCardHtml(p)).join("");
 }
 
-/* ADMIN */
 function readObjectiveInputs(obj) {
   const safeId = obj.id;
   const titleEl = document.getElementById(`objTitleInput_${safeId}`);
