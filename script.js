@@ -55,7 +55,6 @@ const DEFAULT_ENCHANT_CATALOG = [
 ];
 
 const DEFAULT_SWORD_ENCHANT_CATALOG = [
-  // Common (60 %)
   { id: "sw_xp_bump", name: "XP Bump", rarity: "common" },
   { id: "sw_bounty_reaper", name: "Bounty Reaper", rarity: "common" },
   { id: "sw_sharp", name: "Sharp", rarity: "common" },
@@ -66,7 +65,6 @@ const DEFAULT_SWORD_ENCHANT_CATALOG = [
   { id: "sw_revengeance", name: "Revengeance", rarity: "common" },
   { id: "sw_speedy_kill", name: "Speedy Kill", rarity: "common" },
   { id: "sw_gold_bump", name: "Gold Bump", rarity: "common" },
-  // Rare (30 %)
   { id: "sw_diamond_stomp", name: "Diamond Stomp", rarity: "rare" },
   { id: "sw_lifesteal", name: "Lifesteal", rarity: "rare" },
   { id: "sw_pain_focus", name: "Pain Focus", rarity: "rare" },
@@ -77,7 +75,6 @@ const DEFAULT_SWORD_ENCHANT_CATALOG = [
   { id: "sw_fancy_raider", name: "Fancy Raider", rarity: "rare" },
   { id: "sw_equalizer", name: "Equalizer", rarity: "rare" },
   { id: "sw_gold_boost", name: "Gold Boost", rarity: "rare" },
-  // Epic (10 %)
   { id: "sw_healer", name: "Healer", rarity: "epic" },
   { id: "sw_wasp", name: "Wasp", rarity: "epic" },
   { id: "sw_billionaire", name: "Billionaire", rarity: "epic" },
@@ -119,26 +116,19 @@ function initChristmasSnowfall() {
   layer.dataset.initialized = "1";
 
   const glyphs = ["❄", "❅", "❆", "✦", "🎄"];
-  const count = window.innerWidth < 640 ? 24 : 42;
+  const count = window.innerWidth < 640 ? 20 : 34;
 
   for (let i = 0; i < count; i++) {
     const flake = document.createElement("span");
     flake.className = "snowflake";
     flake.textContent = glyphs[i % glyphs.length];
 
-    const leftPct = (Math.random() * 100).toFixed(2);
-    const sizePx = (11 + Math.random() * 12).toFixed(1);
-    const durationSec = (9 + Math.random() * 11).toFixed(2);
-    const delaySec = (-Math.random() * 18).toFixed(2);
-    const driftPx = ((Math.random() - 0.5) * 90).toFixed(1) + "px";
-    const opacity = (0.38 + Math.random() * 0.54).toFixed(2);
-
-    flake.style.left = `${leftPct}%`;
-    flake.style.fontSize = `${sizePx}px`;
-    flake.style.opacity = opacity;
-    flake.style.animationDuration = `${durationSec}s`;
-    flake.style.animationDelay = `${delaySec}s`;
-    flake.style.setProperty("--drift", driftPx);
+    flake.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+    flake.style.fontSize = `${(10 + Math.random() * 10).toFixed(1)}px`;
+    flake.style.opacity = `${(0.35 + Math.random() * 0.45).toFixed(2)}`;
+    flake.style.animationDuration = `${(9 + Math.random() * 11).toFixed(2)}s`;
+    flake.style.animationDelay = `${(-Math.random() * 18).toFixed(2)}s`;
+    flake.style.setProperty("--drift", `${((Math.random() - 0.5) * 80).toFixed(1)}px`);
 
     layer.appendChild(flake);
   }
@@ -170,10 +160,7 @@ function createInitialPlayers() {
     ...p,
     deaths: 0,
     sigils: 0,
-    contrib: {
-      obj_xmas_1: Math.floor(Math.random() * 180) + 40,
-      obj_xmas_2: Math.floor(Math.random() * 120) + 20
-    },
+    contrib: { obj_xmas_1: 0, obj_xmas_2: 0 },
     comments: []
   }));
 }
@@ -182,20 +169,20 @@ function createInitialObjectives() {
   return [
     {
       id: "obj_xmas_1",
-      title: "VÁNOČNÍ STREAK & KILLS",
+      title: "ČEKÁNÍ",
       unit: "bodů",
-      tiers: [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000],
-      activeTier: 1,
-      currentDone: 620,
+      tiers: [...EMPTY_TIERS_T0_TO_T10],
+      activeTier: 0,
+      currentDone: 0,
       rewardCompleted: false
     },
     {
       id: "obj_xmas_2",
-      title: "ZIMNÍ QUESTY & EVENTY",
+      title: "ČEKÁNÍ",
       unit: "bodů",
-      tiers: [500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500],
-      activeTier: 2,
-      currentDone: 375,
+      tiers: [...EMPTY_TIERS_T0_TO_T10],
+      activeTier: 0,
+      currentDone: 0,
       rewardCompleted: false
     }
   ];
@@ -265,9 +252,7 @@ function loadAutoLoginPreference() {
 function saveAutoLoginPreference(enabled) {
   try {
     localStorage.setItem(AUTOLOGIN_PREF_KEY, String(Boolean(enabled)));
-  } catch {
-    // Ignoruj chybu zápisu
-  }
+  } catch {}
 }
 
 function loadAutoLoginSession() {
@@ -279,17 +264,12 @@ function loadAutoLoginSession() {
     const fromSession = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || "null");
     const verifiedSession = buildVerifiedSession(fromSession);
     if (verifiedSession) return verifiedSession;
-  } catch {
-    // Ignoruj chybu čtení
-  }
+  } catch {}
   return null;
 }
 
 function getCurrentUserStorageKey() {
-  const raw =
-    authState.currentUser?.username ||
-    authState.currentUser?.mcNick ||
-    "guest";
+  const raw = authState.currentUser?.username || authState.currentUser?.mcNick || "guest";
   return String(raw).trim().toLowerCase() || "guest";
 }
 
@@ -297,27 +277,21 @@ function loadUserItemsCollection(storagePrefix) {
   const key = `${storagePrefix}_by_user_v1`;
   try {
     const parsed = JSON.parse(localStorage.getItem(key));
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed;
-    }
-  } catch {
-    // Ignoruj chybu čtení
-  }
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+  } catch {}
   return {};
 }
 
 function getUserSavedItems(storagePrefix) {
   const map = loadUserItemsCollection(storagePrefix);
-  const userKey = getCurrentUserStorageKey();
-  const list = map[userKey];
+  const list = map[getCurrentUserStorageKey()];
   return Array.isArray(list) ? list : [];
 }
 
 function setUserSavedItems(storagePrefix, items) {
   const key = `${storagePrefix}_by_user_v1`;
   const map = loadUserItemsCollection(storagePrefix);
-  const userKey = getCurrentUserStorageKey();
-  map[userKey] = Array.isArray(items) ? items : [];
+  map[getCurrentUserStorageKey()] = Array.isArray(items) ? items : [];
   localStorage.setItem(key, JSON.stringify(map));
 }
 
@@ -342,7 +316,7 @@ let isSyncingFromRemote = false;
 let activePlayerModalId = null;
 let toastTimer = null;
 
-function getMcHeadUrl(nick, size = 48) {
+function getMcHeadUrl(nick, size = 38) {
   return `https://mc-heads.net/avatar/${encodeURIComponent(nick || "MHF_Steve")}/${size}`;
 }
 
@@ -468,9 +442,6 @@ function hydrateData(parsed) {
       ? null
       : Math.min(10, Math.max(0, Number(src.totalChestOverride) || 0));
 
-  const catalog = hydrateCatalog(src.enchantCatalog, DEFAULT_ENCHANT_CATALOG, "enc");
-  const swordCatalog = hydrateCatalog(src.swordEnchantCatalog, DEFAULT_SWORD_ENCHANT_CATALOG, "sw");
-
   const rawPlayers = toArray(src.players);
   const rawObjectives = toArray(src.objectives);
 
@@ -480,8 +451,8 @@ function hydrateData(parsed) {
     weekName: String(src.weekName || base.weekName),
     lastUpdated: src.lastUpdated || formatNowCzech(),
     totalChestOverride: overrideVal,
-    enchantCatalog: catalog,
-    swordEnchantCatalog: swordCatalog,
+    enchantCatalog: hydrateCatalog(src.enchantCatalog, DEFAULT_ENCHANT_CATALOG, "enc"),
+    swordEnchantCatalog: hydrateCatalog(src.swordEnchantCatalog, DEFAULT_SWORD_ENCHANT_CATALOG, "sw"),
     objectives: rawObjectives.length > 0 ? rawObjectives.map(normalizeObjective) : base.objectives,
     announcements: toArray(src.announcements).map(a => ({
       ...(a && typeof a === "object" ? a : {}),
@@ -556,9 +527,7 @@ function saveData(touchTimestamp = true, syncRemote = true, skipAdminReRender = 
   renderAll({ skipAdmin: skipAdminReRender });
 
   if (syncRemote && !isSyncingFromRemote) {
-    pushRemoteData(data).catch(() => {
-      showToast("Uloženo lokálně (bez spojení s Firebase).");
-    });
+    pushRemoteData(data).catch(() => {});
   }
 }
 
@@ -572,9 +541,7 @@ async function initRealtimeSync() {
     } else {
       await pushRemoteData(data);
     }
-  } catch {
-    // Lokální režim funguje i bez sítě
-  }
+  } catch {}
 
   setInterval(async () => {
     if (document.hidden || isUserEditingForm()) return;
@@ -589,9 +556,7 @@ async function initRealtimeSync() {
         if (activePlayerModalId !== null) openPlayerDetailModal(activePlayerModalId, true);
         isSyncingFromRemote = false;
       }
-    } catch {
-      // Tichý pokus na pozadí
-    }
+    } catch {}
   }, 5000);
 }
 
@@ -708,7 +673,7 @@ function applyPermissions() {
 
   if (authState.currentUser) {
     const { username, mcNick, role } = authState.currentUser;
-    document.getElementById("authUserAvatar").src = getMcHeadUrl(mcNick || username, 28);
+    document.getElementById("authUserAvatar").src = getMcHeadUrl(mcNick || username, 24);
     document.getElementById("authUserName").textContent = mcNick || username;
 
     const roleTag = document.getElementById("authUserRole");
@@ -739,9 +704,7 @@ function openAuthModal() {
   document.getElementById("authPassword").type = "password";
 
   const autologinCb = document.getElementById("authAutologinCheckbox");
-  if (autologinCb) {
-    autologinCb.checked = loadAutoLoginPreference();
-  }
+  if (autologinCb) autologinCb.checked = loadAutoLoginPreference();
 
   const fb = document.getElementById("authFeedback");
   fb.textContent = "";
@@ -780,7 +743,7 @@ function submitAuthForm(e) {
   authState.currentUser = { username: found.username, mcNick: found.mcNick, role: effectiveRole };
   saveSession(wantAutologin);
 
-  feedback.textContent = `Přihlášeno jako ${found.mcNick} (${effectiveRole})${wantAutologin ? " • autologin zapnut" : ""}.`;
+  feedback.textContent = `Přihlášeno jako ${found.mcNick} (${effectiveRole}).`;
   feedback.className = "auth-feedback ok";
 
   renderAll();
@@ -789,7 +752,7 @@ function submitAuthForm(e) {
   setTimeout(() => {
     closeAuthModal();
     showToast(`Přihlášen jako ${found.mcNick}`);
-  }, 250);
+  }, 200);
 }
 
 function logoutUser() {
@@ -828,7 +791,7 @@ function switchTab(tab) {
   document.querySelector(`.nav-tab[data-tab="${tab}"]`)?.classList.add("active");
 }
 
-/* SHARED ENCHANT ROLLER */
+/* ENCHANT ROLLER */
 function pickRandomRarity() {
   const total = RARITY_WEIGHTS.common + RARITY_WEIGHTS.rare + RARITY_WEIGHTS.epic;
   let r = Math.random() * total;
@@ -911,10 +874,7 @@ function pickRandomPantsColor() {
 }
 
 function openPantsCrate() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
 
   const chestTier = Number(document.getElementById("pantsChestTier")?.value || 10);
   const chanceByTier = { 8: 6, 9: 8, 10: 10 };
@@ -953,10 +913,7 @@ function openPantsCrate() {
 }
 
 function resetCurrentPants() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
   pantsState.currentPants = null;
   const statusEl = document.getElementById("pantsCrateStatus");
   if (statusEl) {
@@ -967,19 +924,12 @@ function resetCurrentPants() {
 }
 
 function enchantCurrentPantsStep() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-
+  if (!isLoggedIn()) return openAuthModal();
   const p = pantsState.currentPants;
   if (!p || p.tier >= 3) return;
 
   const rolled = rollEnchantFromCatalog(data.enchantCatalog, p.enchants, true);
-  if (!rolled) {
-    showToast("V katalogu nejsou dostupné žádné enchanty.");
-    return;
-  }
+  if (!rolled) return showToast("V katalogu nejsou dostupné žádné enchanty.");
 
   p.tier += 1;
   p.enchants.push(rolled);
@@ -1004,17 +954,13 @@ function addCustomEnchant() {
   if (!isAdmin()) return;
   const name = document.getElementById("newEnchantName").value.trim();
   const rarity = document.getElementById("newEnchantRarity").value;
-  if (!name) {
-    showToast("Vyplň název enchantu.");
-    return;
-  }
+  if (!name) return showToast("Vyplň název enchantu.");
 
   data.enchantCatalog.push({
     id: `enc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     name,
     rarity: ["common", "rare", "epic"].includes(rarity) ? rarity : "common"
   });
-
   document.getElementById("newEnchantName").value = "";
   saveData();
   showToast(`Enchant "${name}" přidán.`);
@@ -1036,26 +982,15 @@ function resetEnchantsToDefault() {
 }
 
 function deleteSavedPantsItem(pantsId) {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-  const updated = getUserSavedItems("lap_pit_saved_pants").filter(item => item.id !== pantsId);
-  setUserSavedItems("lap_pit_saved_pants", updated);
+  if (!isLoggedIn()) return openAuthModal();
+  setUserSavedItems("lap_pit_saved_pants", getUserSavedItems("lap_pit_saved_pants").filter(item => item.id !== pantsId));
   showToast("Kalhoty ze sbírky smazány.");
   renderPantsTab();
 }
 
 function clearSavedPants() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-  const current = getUserSavedItems("lap_pit_saved_pants");
-  if (current.length === 0) {
-    showToast("Tvoje sbírka kalhot už je prázdná.");
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
+  if (getUserSavedItems("lap_pit_saved_pants").length === 0) return showToast("Tvoje sbírka kalhot už je prázdná.");
   setUserSavedItems("lap_pit_saved_pants", []);
   showToast("Tvoje sbírka Tier 3 pantů byla vymazána.");
   renderPantsTab();
@@ -1066,7 +1001,6 @@ function renderPantsTab() {
   if (!isLoggedIn()) return;
 
   const mySavedPants = getUserSavedItems("lap_pit_saved_pants");
-
   const statsRow = document.getElementById("pantsStatsRow");
   if (statsRow) {
     statsRow.innerHTML = `
@@ -1125,9 +1059,7 @@ function renderPantsTab() {
   }
 
   const catalogGrid = document.getElementById("enchantCatalogGrid");
-  if (catalogGrid) {
-    catalogGrid.innerHTML = buildEnchantCatalogHtml(data.enchantCatalog, "data-del-enchant");
-  }
+  if (catalogGrid) catalogGrid.innerHTML = buildEnchantCatalogHtml(data.enchantCatalog, "data-del-enchant");
 
   const savedGrid = document.getElementById("savedPantsGrid");
   if (savedGrid) {
@@ -1166,10 +1098,7 @@ function renderPantsTab() {
 
 /* SWORDS */
 function startEnchantSword() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
 
   swordsState.swordsStartedCount += 1;
   swordsState.currentSword = {
@@ -1190,11 +1119,7 @@ function startEnchantSword() {
 }
 
 function resetCurrentSword() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-
+  if (!isLoggedIn()) return openAuthModal();
   swordsState.currentSword = null;
   const statusEl = document.getElementById("swordStatusBox");
   if (statusEl) {
@@ -1205,19 +1130,12 @@ function resetCurrentSword() {
 }
 
 function enchantCurrentSwordStep() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-
+  if (!isLoggedIn()) return openAuthModal();
   const s = swordsState.currentSword;
   if (!s || s.tier >= 3) return;
 
   const rolled = rollEnchantFromCatalog(data.swordEnchantCatalog, s.enchants, false);
-  if (!rolled) {
-    showToast("V katalogu nejsou dostupné žádné sword enchanty.");
-    return;
-  }
+  if (!rolled) return showToast("V katalogu nejsou dostupné žádné sword enchanty.");
 
   s.tier += 1;
   s.enchants.push(rolled);
@@ -1242,17 +1160,13 @@ function addCustomSwordEnchant() {
   if (!isAdmin()) return;
   const name = document.getElementById("newSwordEnchantName").value.trim();
   const rarity = document.getElementById("newSwordEnchantRarity").value;
-  if (!name) {
-    showToast("Vyplň název sword enchantu.");
-    return;
-  }
+  if (!name) return showToast("Vyplň název sword enchantu.");
 
   data.swordEnchantCatalog.push({
     id: `sw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     name,
     rarity: ["common", "rare", "epic"].includes(rarity) ? rarity : "common"
   });
-
   document.getElementById("newSwordEnchantName").value = "";
   saveData();
   showToast(`Sword enchant "${name}" přidán.`);
@@ -1274,26 +1188,15 @@ function resetSwordEnchantsToDefault() {
 }
 
 function deleteSavedSwordItem(swordId) {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-  const updated = getUserSavedItems("lap_pit_saved_swords").filter(item => item.id !== swordId);
-  setUserSavedItems("lap_pit_saved_swords", updated);
+  if (!isLoggedIn()) return openAuthModal();
+  setUserSavedItems("lap_pit_saved_swords", getUserSavedItems("lap_pit_saved_swords").filter(item => item.id !== swordId));
   showToast("Meč ze sbírky smazán.");
   renderSwordsTab();
 }
 
 function clearSavedSwords() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-  const current = getUserSavedItems("lap_pit_saved_swords");
-  if (current.length === 0) {
-    showToast("Tvoje sbírka mečů už je prázdná.");
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
+  if (getUserSavedItems("lap_pit_saved_swords").length === 0) return showToast("Tvoje sbírka mečů už je prázdná.");
   setUserSavedItems("lap_pit_saved_swords", []);
   showToast("Tvoje sbírka Tier 3 mečů byla vymazána.");
   renderSwordsTab();
@@ -1304,7 +1207,6 @@ function renderSwordsTab() {
   if (!isLoggedIn()) return;
 
   const mySavedSwords = getUserSavedItems("lap_pit_saved_swords");
-
   const statsRow = document.getElementById("swordsStatsRow");
   if (statsRow) {
     statsRow.innerHTML = `
@@ -1360,9 +1262,7 @@ function renderSwordsTab() {
   }
 
   const catalogGrid = document.getElementById("swordEnchantCatalogGrid");
-  if (catalogGrid) {
-    catalogGrid.innerHTML = buildEnchantCatalogHtml(data.swordEnchantCatalog, "data-del-sword-enchant");
-  }
+  if (catalogGrid) catalogGrid.innerHTML = buildEnchantCatalogHtml(data.swordEnchantCatalog, "data-del-sword-enchant");
 
   const savedGrid = document.getElementById("savedSwordsGrid");
   if (savedGrid) {
@@ -1372,9 +1272,7 @@ function renderSwordsTab() {
       savedGrid.innerHTML = mySavedSwords.map(item => `
         <div class="pants-item-card sword-card">
           <div class="card-header-row mb-6">
-            <div>
-              <strong>⚔️ Mystic Sword • Tier 3</strong>
-            </div>
+            <div><strong>⚔️ Mystic Sword • Tier 3</strong></div>
             <div class="admin-inputs mt-0">
               <span class="obj-badge reward">${escapeHtml(item.owner || getCurrentActorNick())}</span>
               <button type="button" class="btn btn-red btn-sm" data-del-saved-sword="${escapeHtml(item.id)}" title="Smazat tento meč">✕</button>
@@ -1549,7 +1447,7 @@ function renderObjectives() {
   });
 
   const weekSub = document.getElementById("weekSubtitle");
-  if (weekSub) weekSub.textContent = `${data.weekName} • mc.survival-games.cz • Společné objectives a příspěvky členů`;
+  if (weekSub) weekSub.textContent = `${data.weekName} • mc.survival-games.cz • Společné objectives a odměny guildy`;
 
   const objSub = document.getElementById("objTabSubtitle");
   if (objSub) objSub.textContent = `${data.weekName} • Postup guildy a procenta splnění`;
@@ -1685,10 +1583,7 @@ function addPlayerCommentFromInput(playerId, inputId) {
 
   const input = document.getElementById(inputId);
   const text = (input?.value || "").trim();
-  if (!text) {
-    showToast("Napiš text komentáře.");
-    return;
-  }
+  if (!text) return showToast("Napiš text komentáře.");
 
   const player = data.players.find(p => p.id === playerId);
   if (!player) return;
@@ -1728,7 +1623,7 @@ function openPlayerDetailModal(playerId, preserveInputValue = false) {
   const totalUnits = getPlayerTotalUnits(player);
   const sharePct = getPlayerOverallSharePct(player);
 
-  document.getElementById("playerModalAvatar").src = getMcHeadUrl(player.nick, 48);
+  document.getElementById("playerModalAvatar").src = getMcHeadUrl(player.nick, 38);
   document.getElementById("playerModalNick").textContent = player.nick;
   document.getElementById("playerModalMeta").textContent = `${player.rank} • Prestige ${player.prestige}`;
 
@@ -1847,7 +1742,7 @@ function renderPodium() {
       <div class="podium-card rank-${i + 1}" data-player-id="${p.id}">
         <div class="podium-head">
           <div class="rank-badge">${medals[i]}</div>
-          <img class="skin-head" src="${getMcHeadUrl(p.nick, 48)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
+          <img class="skin-head" src="${getMcHeadUrl(p.nick, 38)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
           <div>
             <div class="player-name">${escapeHtml(p.nick)} ${isMe ? "• Ty" : ""}</div>
             <div class="player-sub">
@@ -1930,7 +1825,7 @@ function renderRoster() {
       <div class="roster-card" data-player-id="${p.id}">
         <div class="roster-card-top">
           <div class="roster-user-info">
-            <img class="skin-head" src="${getMcHeadUrl(p.nick, 48)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
+            <img class="skin-head" src="${getMcHeadUrl(p.nick, 38)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
             <div>
               <div class="player-name">${escapeHtml(p.nick)} ${isMe ? "• Ty" : ""}</div>
               <div class="player-sub">
@@ -1951,10 +1846,7 @@ function renderRoster() {
 
 /* ANNOUNCEMENTS */
 function addAnnouncement() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
 
   const title = document.getElementById("annTitle").value.trim();
   const date = document.getElementById("annDate").value;
@@ -1962,10 +1854,7 @@ function addAnnouncement() {
   const desc = document.getElementById("annDesc").value.trim();
   const pinned = Boolean(document.getElementById("annPinOnOverview")?.checked);
 
-  if (!title) {
-    showToast("Vyplň co se bude dělat.");
-    return;
-  }
+  if (!title) return showToast("Vyplň co se bude dělat.");
 
   data.announcements.unshift({
     id: `ann_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -2005,10 +1894,7 @@ function togglePinAnnouncement(annId) {
 }
 
 function joinAnnouncement(annId, inputPrefix = "roleInput") {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
   const input = document.getElementById(`${inputPrefix}_${annId}`);
   const roleNote = (input?.value || "").trim() || "Zapojím se do akce";
   const ann = data.announcements.find(a => a.id === annId);
@@ -2110,19 +1996,13 @@ function renderAnnouncements() {
 
 /* POLLS */
 function addPoll() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
 
   const question = document.getElementById("pollQuestion")?.value.trim() || "";
   const desc = document.getElementById("pollDesc")?.value.trim() || "";
   const pinned = Boolean(document.getElementById("pollPinOnOverview")?.checked);
 
-  if (!question) {
-    showToast("Vyplň otázku ankety.");
-    return;
-  }
+  if (!question) return showToast("Vyplň otázku ankety.");
 
   data.polls = data.polls || [];
   data.polls.unshift({
@@ -2144,10 +2024,7 @@ function addPoll() {
 }
 
 function votePoll(pollId, choice) {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
+  if (!isLoggedIn()) return openAuthModal();
   if (!["yes", "no"].includes(choice)) return;
 
   const poll = (data.polls || []).find(p => p.id === pollId);
@@ -2454,7 +2331,7 @@ function renderAdmin() {
       return `
         <div class="admin-player-item">
           <div class="admin-player-head">
-            <img class="skin-head skin-head-sm" src="${getMcHeadUrl(p.nick, 32)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
+            <img class="skin-head skin-head-sm" src="${getMcHeadUrl(p.nick, 28)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
             <div>
               <strong>${escapeHtml(p.nick)}</strong>
               <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
@@ -2529,10 +2406,7 @@ function toggleObjectiveRewardCompleted(objId) {
 
 function markAllObjectivesRewardCompleted() {
   if (!isAdmin()) return;
-  if (data.objectives.length === 0) {
-    showToast("Žádné objectives k označení.");
-    return;
-  }
+  if (data.objectives.length === 0) return showToast("Žádné objectives k označení.");
   data.objectives.forEach(obj => {
     obj.rewardCompleted = true;
     const idx = Math.min(10, Math.max(0, Number(obj.activeTier) ?? 0));
@@ -2550,10 +2424,7 @@ function addObjective() {
   const initialTier = Math.min(10, Math.max(0, parseInt(document.getElementById("newObjInitialTier")?.value, 10) || 0));
   const initialTarget = parseOptionalTierGoal(document.getElementById("newObjInitialTarget")?.value);
 
-  if (!title) {
-    showToast("Vyplň název objective.");
-    return;
-  }
+  if (!title) return showToast("Vyplň název objective.");
 
   const tiers = [...EMPTY_TIERS_T0_TO_T10];
   tiers[initialTier] = initialTarget;
@@ -2595,10 +2466,7 @@ function addPlayer() {
   const weeklyGoal = Math.max(0, parseInt(document.getElementById("newWeeklyGoal").value, 10) || 0);
   const deaths = Math.max(0, parseInt(document.getElementById("newDeaths").value, 10) || 0);
   const sigils = Math.max(0, parseInt(document.getElementById("newSigils").value, 10) || 0);
-  if (!nick) {
-    showToast("Vyplň Minecraft nick.");
-    return;
-  }
+  if (!nick) return showToast("Vyplň Minecraft nick.");
 
   data.players.push({
     id: Date.now(),
@@ -2828,164 +2696,98 @@ function bindStaticEvents() {
   });
 
   document.addEventListener("click", e => {
-    const gotoTab = e.target.closest("[data-goto-tab]");
-    if (gotoTab) {
-      switchTab(gotoTab.dataset.gotoTab);
-      return;
-    }
-
-    if (e.target.closest("[data-open-auth]")) {
-      openAuthModal();
-      return;
-    }
-
-    if (e.target.id === "authModal") {
-      closeAuthModal();
-      return;
-    }
-
-    if (e.target.id === "playerModal") {
-      closePlayerModal();
-      return;
-    }
+    if (e.target.closest("[data-open-auth]")) return openAuthModal();
+    if (e.target.id === "authModal") return closeAuthModal();
+    if (e.target.id === "playerModal") return closePlayerModal();
 
     const quickCmtBtn = e.target.closest("[data-quick-comment]");
     if (quickCmtBtn) {
       const pid = Number(quickCmtBtn.dataset.quickComment);
-      addPlayerCommentFromInput(pid, `rosterCmt_${pid}`);
-      return;
+      return addPlayerCommentFromInput(pid, `rosterCmt_${pid}`);
     }
 
     const delCmtBtn = e.target.closest("[data-del-comment]");
     if (delCmtBtn) {
       const [pidStr, cid] = delCmtBtn.dataset.delComment.split("::");
-      deletePlayerComment(Number(pidStr), cid);
-      return;
+      return deletePlayerComment(Number(pidStr), cid);
     }
 
     const playerCard = e.target.closest("[data-player-id]");
     if (playerCard && !e.target.closest("[data-stop-modal]")) {
-      openPlayerDetailModal(Number(playerCard.dataset.playerId));
-      return;
+      return openPlayerDetailModal(Number(playerCard.dataset.playerId));
     }
 
     const pinAnnBtn = e.target.closest("[data-pin-ann]");
-    if (pinAnnBtn) {
-      togglePinAnnouncement(pinAnnBtn.dataset.pinAnn);
-      return;
-    }
+    if (pinAnnBtn) return togglePinAnnouncement(pinAnnBtn.dataset.pinAnn);
 
     const delAnnBtn = e.target.closest("[data-del-ann]");
-    if (delAnnBtn) {
-      removeAnnouncement(delAnnBtn.dataset.delAnn);
-      return;
-    }
+    if (delAnnBtn) return removeAnnouncement(delAnnBtn.dataset.delAnn);
 
     const joinAnnBtn = e.target.closest("[data-join-ann]");
     if (joinAnnBtn) {
       const [annId, prefix] = joinAnnBtn.dataset.joinAnn.split("::");
-      joinAnnouncement(annId, prefix);
-      return;
+      return joinAnnouncement(annId, prefix);
     }
 
     const pinPollBtn = e.target.closest("[data-pin-poll]");
-    if (pinPollBtn) {
-      togglePinPoll(pinPollBtn.dataset.pinPoll);
-      return;
-    }
+    if (pinPollBtn) return togglePinPoll(pinPollBtn.dataset.pinPoll);
 
     const delPollBtn = e.target.closest("[data-del-poll]");
-    if (delPollBtn) {
-      removePoll(delPollBtn.dataset.delPoll);
-      return;
-    }
+    if (delPollBtn) return removePoll(delPollBtn.dataset.delPoll);
 
     const votePollBtn = e.target.closest("[data-vote-poll]");
     if (votePollBtn) {
       const [pollId, choice] = votePollBtn.dataset.votePoll.split("::");
-      votePoll(pollId, choice);
-      return;
+      return votePoll(pollId, choice);
     }
 
     const delSavedPantsBtn = e.target.closest("[data-del-saved-pants]");
-    if (delSavedPantsBtn) {
-      deleteSavedPantsItem(delSavedPantsBtn.dataset.delSavedPants);
-      return;
-    }
+    if (delSavedPantsBtn) return deleteSavedPantsItem(delSavedPantsBtn.dataset.delSavedPants);
 
     const delSavedSwordBtn = e.target.closest("[data-del-saved-sword]");
-    if (delSavedSwordBtn) {
-      deleteSavedSwordItem(delSavedSwordBtn.dataset.delSavedSword);
-      return;
-    }
+    if (delSavedSwordBtn) return deleteSavedSwordItem(delSavedSwordBtn.dataset.delSavedSword);
 
     const delEnchantBtn = e.target.closest("[data-del-enchant]");
-    if (delEnchantBtn) {
-      removeCustomEnchant(delEnchantBtn.dataset.delEnchant);
-      return;
-    }
+    if (delEnchantBtn) return removeCustomEnchant(delEnchantBtn.dataset.delEnchant);
 
     const delSwordEnchantBtn = e.target.closest("[data-del-sword-enchant]");
-    if (delSwordEnchantBtn) {
-      removeCustomSwordEnchant(delSwordEnchantBtn.dataset.delSwordEnchant);
-      return;
-    }
+    if (delSwordEnchantBtn) return removeCustomSwordEnchant(delSwordEnchantBtn.dataset.delSwordEnchant);
 
     const saveObjBtn = e.target.closest("[data-save-obj]");
-    if (saveObjBtn) {
-      applyObjectiveFormToData(saveObjBtn.dataset.saveObj, true);
-      return;
-    }
+    if (saveObjBtn) return applyObjectiveFormToData(saveObjBtn.dataset.saveObj, true);
 
     const doneObjBtn = e.target.closest("[data-done-obj]");
-    if (doneObjBtn) {
-      toggleObjectiveRewardCompleted(doneObjBtn.dataset.doneObj);
-      return;
-    }
+    if (doneObjBtn) return toggleObjectiveRewardCompleted(doneObjBtn.dataset.doneObj);
 
     const delObjBtn = e.target.closest("[data-del-obj]");
-    if (delObjBtn) {
-      removeObjective(delObjBtn.dataset.delObj);
-      return;
-    }
+    if (delObjBtn) return removeObjective(delObjBtn.dataset.delObj);
 
     const delPlayerBtn = e.target.closest("[data-del-player]");
-    if (delPlayerBtn) {
-      removePlayer(Number(delPlayerBtn.dataset.delPlayer));
-      return;
-    }
+    if (delPlayerBtn) return removePlayer(Number(delPlayerBtn.dataset.delPlayer));
 
     const delHistBtn = e.target.closest("[data-del-history]");
-    if (delHistBtn) {
-      deleteHistoryWeek(delHistBtn.dataset.delHistory);
-    }
+    if (delHistBtn) return deleteHistoryWeek(delHistBtn.dataset.delHistory);
   });
 
   document.addEventListener("input", e => {
     const liveObjInput = e.target.closest("[data-live-obj]");
-    if (liveObjInput) {
-      applyObjectiveFormToData(liveObjInput.dataset.liveObj, false);
-    }
+    if (liveObjInput) applyObjectiveFormToData(liveObjInput.dataset.liveObj, false);
   });
 
   document.addEventListener("change", e => {
     const tierSelect = e.target.closest("[data-tier-obj]");
-    if (tierSelect) {
-      setObjectiveActiveTier(tierSelect.dataset.tierObj, tierSelect.value);
-      return;
-    }
+    if (tierSelect) return setObjectiveActiveTier(tierSelect.dataset.tierObj, tierSelect.value);
 
     const contribInput = e.target.closest("[data-contrib]");
     if (contribInput) {
       const [pidStr, objId] = contribInput.dataset.contrib.split("::");
-      updatePlayerContrib(Number(pidStr), objId, contribInput.value);
-      return;
+      return updatePlayerContrib(Number(pidStr), objId, contribInput.value);
     }
 
     const metaInput = e.target.closest("[data-meta]");
     if (metaInput) {
       const [pidStr, field] = metaInput.dataset.meta.split("::");
-      updatePlayerMeta(Number(pidStr), field, metaInput.value);
+      return updatePlayerMeta(Number(pidStr), field, metaInput.value);
     }
   });
 
