@@ -175,19 +175,6 @@ function matchGuildPlayerNick(rawKeyOrNick, players = []) {
   return null;
 }
 
-function normalizeNickForMatch(nick, players = []) {
-  const matched = matchGuildPlayerNick(nick, players);
-  if (matched) return matched;
-
-  const original = String(nick || "").trim();
-  if (!original) return "";
-  return original
-    .replace(/(NEWBIE|NOOB|VIP\+\+|VIP\+|VIP|MVP\+\+|MVP\+|MVP)\d*$/i, "")
-    .replace(/\d+$/g, "")
-    .trim()
-    .toLowerCase();
-}
-
 function parseCleanNonNegativeInt(val) {
   if (typeof val === "number") {
     return Number.isFinite(val) && val >= 0 ? Math.floor(val) : null;
@@ -916,9 +903,12 @@ function applyObjectiveUpdatesToState(targetData, objectiveUpdatesObj) {
     const targetIdx = typeof entry.orderIndex === "number" && entry.orderIndex >= 0
       ? entry.orderIndex
       : idx;
-    const obj = targetData.objectives[targetIdx];
-    if (!obj) return;
 
+    while (targetData.objectives.length <= targetIdx) {
+      targetData.objectives.push(normalizeObjective({}, targetData.objectives.length));
+    }
+
+    const obj = targetData.objectives[targetIdx];
     let objChanged = false;
 
     const cleanTitle = String(entry.title || "").trim();
@@ -1053,13 +1043,11 @@ async function initRealtimeSync() {
     const remote = await fetchRemoteData();
     if (remote) {
       data = remote;
-      localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
-      renderAll();
-    } else {
-      await pushRemoteData(data);
     }
     await applyRemoteHoverUpdatesIfAny();
     await applyRemoteObjectiveUpdatesIfAny();
+    localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
+    renderAll();
   } catch {
     // Lokální režim funguje i bez sítě
   }
