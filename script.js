@@ -1,5 +1,6 @@
 const FIREBASE_DB_URL = "https://lap-web-22840-default-rtdb.firebaseio.com";
 const FIREBASE_PATH = "/lap_pit_guild.json";
+const FIREBASE_HOVER_UPDATES_PATH = "/lap_pit_guild/hover_updates.json";
 
 const ACCOUNTS = [
   { username: "bowman", mcNick: "Bowmanik", password: "bowman999", role: "admin" },
@@ -106,6 +107,20 @@ function formatNowCzech() {
     hour: "2-digit",
     minute: "2-digit"
   });
+}
+
+function formatTimestampCzech(timestampMs) {
+  return new Date(timestampMs).toLocaleString("cs-CZ", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function normalizeNickForMatch(nick) {
+  return String(nick || "").trim().toLowerCase();
 }
 
 /* ZVUKOVÉ EFEKTY (WEB AUDIO API) */
@@ -463,6 +478,16 @@ function normalizeComment(c, idx = 0) {
   };
 }
 
+function normalizeContribMap(rawContrib) {
+  if (!rawContrib || typeof rawContrib !== "object") return {};
+  const out = {};
+  Object.entries(rawContrib).forEach(([k, v]) => {
+    const num = Number(v);
+    out[String(k)] = Number.isFinite(num) && num >= 0 ? Math.floor(num) : 0;
+  });
+  return out;
+}
+
 function normalizePlayer(p, idx = 0) {
   const safeP = p && typeof p === "object" ? p : {};
   const nick = String(safeP.nick || `Hráč ${idx + 1}`);
@@ -475,7 +500,7 @@ function normalizePlayer(p, idx = 0) {
     weeklyGoal: Math.max(0, Number(safeP.weeklyGoal) || 0),
     deaths: Math.max(0, Number(safeP.deaths) || 0),
     sigils: Math.max(0, Number(safeP.sigils) || 0),
-    contrib: safeP.contrib && typeof safeP.contrib === "object" ? safeP.contrib : {},
+    contrib: normalizeContribMap(safeP.contrib),
     comments: Array.isArray(safeP.comments)
       ? safeP.comments.filter(c => c && String(c.text || "").trim()).map(normalizeComment)
       : []
@@ -623,6 +648,87 @@ async function pushRemoteData(payload) {
   if (!res.ok) throw new Error("Chyba zápisu");
 }
 
+async function fetchHoverUpdatesFromFirebase() {
+  const res = await fetch(`${FIREBASE_DB_URL}${FIREBASE_HOVER_UPDATES_PATH}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status} při čtení hover_updates`);
+  const raw = await res.json();
+  return raw && typeof raw === "object" ? raw : {};
+}
+
+function applyHoverUpdatesToState(targetData, hoverUpdatesObj) {
+  if (!targetData || !Array.isArray(targetData.players) || !hoverUpdatesObj) {
+    return false;
+  }
+
+  let changedAny = false;
+  let latestSyncedMs = 0;
+
+  Object.entries(hoverUpdatesObj).forEach(([key, entry]) => {
+    if (!entry || typeof entry !== "object") return;
+
+    const rawNick = String(entry.nick || key || "").trim();
+    const matchKey = normalizeNickForMatch(rawNick);
+    if (!matchKey) return;
+
+    const player = targetData.players.find(
+      p => normalizeNickForMatch(p && p.nick) === matchKey
+    );
+    if (!player) return;
+
+    let playerChanged = false;
+
+    if (typeof entry.sigils === "number" && Number.isFinite(entry.sigils)) {
+      const nextSigils = Math.max(0, Math.floor(entry.sigils));
+      if (player.sigils !== nextSigils) {
+        player.sigils = nextSigils;
+        playerChanged = true;
+      }
+    }
+
+    if (typeof entry.deaths === "number" && Number.isFinite(entry.deaths)) {
+      const nextDeaths = Math.max(0, Math.floor(entry.deaths));
+      if (player.deaths !== nextDeaths) {
+        player.deaths = nextDeaths;
+        playerChanged = true;
+      }
+    }
+
+    if (playerChanged) {
+      changedAny = true;
+      if (typeof entry.lastSyncedAt === "number" && entry.lastSyncedAt > latestSyncedMs) {
+        latestSyncedMs = entry.lastSyncedAt;
+      }
+    }
+  });
+
+  if (changedAny) {
+    targetData.lastUpdated = latestSyncedMs
+      ? formatTimestampCzech(latestSyncedMs)
+      : formatNowCzech();
+  }
+
+  return changedAny;
+}
+
+async function applyRemoteHoverUpdatesIfAny() {
+  try {
+    const hoverUpdates = await fetchHoverUpdatesFromFirebase();
+    const changed = applyHoverUpdatesToState(data, hoverUpdates);
+    if (changed) {
+      localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
+      renderAll();
+      if (activePlayerModalId !== null) openPlayerDetailModal(activePlayerModalId, true);
+      if (!isSyncingFromRemote) {
+        await pushRemoteData(data);
+      }
+      return true;
+    }
+  } catch {
+    // Tichý pokus na pozadí
+  }
+  return false;
+}
+
 function isUserEditingForm() {
   const active = document.activeElement;
   if (!active) return false;
@@ -641,6 +747,41 @@ function saveData(touchTimestamp = true, syncRemote = true, skipAdminReRender = 
   }
 }
 
+async function syncFromRemoteOnce(showFeedbackIfUpdated = false) {
+  try {
+    const latest = await fetchRemoteData();
+    let updated = false;
+
+    if (latest) {
+      const normalizedCurrent = hydrateData(data);
+      if (JSON.stringify(normalizedCurrent) !== JSON.stringify(latest)) {
+        isSyncingFromRemote = true;
+        data = latest;
+        localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
+        renderAll();
+        if (activePlayerModalId !== null) openPlayerDetailModal(activePlayerModalId, true);
+        isSyncingFromRemote = false;
+        updated = true;
+      }
+    }
+
+    const hoverUpdated = await applyRemoteHoverUpdatesIfAny();
+    if (hoverUpdated) {
+      updated = true;
+    }
+
+    if (updated && showFeedbackIfUpdated) {
+      showToast("Data aktualizována z modu / Firebase.");
+    }
+    return updated;
+  } catch {
+    // Tichý pokus na pozadí
+  } finally {
+    isSyncingFromRemote = false;
+  }
+  return false;
+}
+
 async function initRealtimeSync() {
   try {
     const remote = await fetchRemoteData();
@@ -651,27 +792,21 @@ async function initRealtimeSync() {
     } else {
       await pushRemoteData(data);
     }
+    await applyRemoteHoverUpdatesIfAny();
   } catch {
     // Lokální režim funguje i bez sítě
   }
 
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !isUserEditingForm()) {
+      syncFromRemoteOnce(false);
+    }
+  });
+
   setInterval(async () => {
     if (document.hidden || isUserEditingForm()) return;
-    try {
-      const latest = await fetchRemoteData();
-      if (!latest) return;
-      if (JSON.stringify(data) !== JSON.stringify(latest)) {
-        isSyncingFromRemote = true;
-        data = latest;
-        localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
-        renderAll();
-        if (activePlayerModalId !== null) openPlayerDetailModal(activePlayerModalId, true);
-        isSyncingFromRemote = false;
-      }
-    } catch {
-      // Tichý pokus na pozadí
-    }
-  }, 5000);
+    await syncFromRemoteOnce(false);
+  }, 3500);
 }
 
 function saveSavedPants() {
