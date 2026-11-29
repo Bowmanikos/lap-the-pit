@@ -780,12 +780,16 @@ function applyPermissions() {
 
   if (authState.currentUser) {
     const { username, mcNick, role } = authState.currentUser;
-    document.getElementById("authUserAvatar").src = getMcHeadUrl(mcNick || username, 24);
-    document.getElementById("authUserName").textContent = mcNick || username;
-
+    const avatarEl = document.getElementById("authUserAvatar");
+    const nameEl = document.getElementById("authUserName");
     const roleTag = document.getElementById("authUserRole");
-    roleTag.textContent = role === "admin" ? "ADMIN" : "USER";
-    roleTag.className = role === "admin" ? "role-tag admin" : "role-tag";
+
+    if (avatarEl) avatarEl.src = getMcHeadUrl(mcNick || username, 24);
+    if (nameEl) nameEl.textContent = mcNick || username;
+    if (roleTag) {
+      roleTag.textContent = role === "admin" ? "ADMIN" : "USER";
+      roleTag.className = role === "admin" ? "role-tag admin" : "role-tag";
+    }
 
     setHidden(userPill, false);
     setHidden(openBtn, true);
@@ -1491,25 +1495,25 @@ function renderSwordsTab() {
 }
 
 function getPlayerContrib(player, objId) {
-  return Math.max(0, Number(player.contrib?.[objId]) || 0);
+  return Math.max(0, Number(player?.contrib?.[objId]) || 0);
 }
 
 function getPlayerTotalUnits(player) {
-  return data.objectives.reduce((sum, obj) => sum + getPlayerContrib(player, obj.id), 0);
+  return (data.objectives || []).reduce((sum, obj) => sum + getPlayerContrib(player, obj.id), 0);
 }
 
 function getPlayersSumForObjective(objId) {
-  return data.players.reduce((sum, p) => sum + getPlayerContrib(p, objId), 0);
+  return (data.players || []).reduce((sum, p) => sum + getPlayerContrib(p, objId), 0);
 }
 
 function getObjectiveProgressInfo(obj) {
-  const tiers = obj.tiers || EMPTY_TIERS_T0_TO_T10;
-  const activeTier = Math.min(10, Math.max(0, Number(obj.activeTier) ?? 0));
+  const tiers = Array.isArray(obj?.tiers) && obj.tiers.length === 11 ? obj.tiers : EMPTY_TIERS_T0_TO_T10;
+  const activeTier = Math.min(10, Math.max(0, Number(obj?.activeTier) || 0));
   const tierGoal = parseOptionalTierGoal(tiers[activeTier]);
-  const rewardCompleted = Boolean(obj.rewardCompleted);
+  const rewardCompleted = Boolean(obj?.rewardCompleted);
 
   const rawDone =
-    typeof obj.currentDone === "number" && !Number.isNaN(obj.currentDone)
+    typeof obj?.currentDone === "number" && !Number.isNaN(obj.currentDone)
       ? Math.max(0, obj.currentDone)
       : getPlayersSumForObjective(obj.id);
 
@@ -1567,9 +1571,9 @@ function buildRulerHtml(info, unit = "bodů") {
 }
 
 function getTotalChestInfo() {
-  const parts = data.objectives.map((obj, idx) => ({
+  const parts = (data.objectives || []).map((obj, idx) => ({
     label: `#${idx + 1} ${obj.title}`,
-    tier: Math.min(10, Math.max(0, Number(obj.activeTier) ?? 0))
+    tier: Math.min(10, Math.max(0, Number(obj?.activeTier) || 0))
   }));
 
   const rawSum = parts.reduce((acc, p) => acc + p.tier, 0);
@@ -1589,7 +1593,7 @@ function getTotalChestInfo() {
 }
 
 function getPlayerOverallSharePct(player) {
-  if (data.objectives.length === 0) return 0;
+  if (!data.objectives || data.objectives.length === 0) return 0;
   const sumShare = data.objectives.reduce((acc, obj) => {
     const info = getObjectiveProgressInfo(obj);
     const playersSum = getPlayersSumForObjective(obj.id);
@@ -1612,7 +1616,7 @@ function renderSortSelect() {
     <option value="sigils">Nejvíce Sigils</option>
     <option value="nick">Abecedně (A–Z)</option>
   `;
-  data.objectives.forEach((obj, idx) => {
+  (data.objectives || []).forEach((obj, idx) => {
     select.innerHTML += `<option value="obj:${escapeHtml(obj.id)}">Podle: ${escapeHtml(obj.title)} (#${idx + 1})</option>`;
   });
   if ([...select.options].some(o => o.value === currentVal)) select.value = currentVal;
@@ -1654,7 +1658,7 @@ function renderObjectives() {
   const detail = document.getElementById("objectivesDetailGrid");
   if (!strip || !detail) return;
 
-  if (data.objectives.length === 0) {
+  if (!data.objectives || data.objectives.length === 0) {
     strip.innerHTML = `
       <div class="obj-summary-card">
         <div>
@@ -1739,14 +1743,15 @@ function buildPlayerShowcaseBadgesHtml(player) {
 }
 
 function buildPlayerContribHtml(player) {
+  const totalUnits = getPlayerTotalUnits(player);
   const goalLine =
     player.weeklyGoal > 0
-      ? `<div class="obj-progress-top mb-8"><span>🎯 Týdenní cíl: ${getPlayerTotalUnits(player).toLocaleString("cs-CZ")} / ${player.weeklyGoal.toLocaleString("cs-CZ")}</span><strong>${Math.min(100, Math.round((getPlayerTotalUnits(player) / player.weeklyGoal) * 100))} %</strong></div>`
+      ? `<div class="obj-progress-top mb-8"><span>🎯 Týdenní cíl: ${totalUnits.toLocaleString("cs-CZ")} / ${player.weeklyGoal.toLocaleString("cs-CZ")}</span><strong>${Math.min(100, Math.round((totalUnits / player.weeklyGoal) * 100))} %</strong></div>`
       : "";
 
   const showcaseStrip = buildPlayerShowcaseBadgesHtml(player);
   const statsMini = buildPlayerStatsMiniHtml(player);
-  if (data.objectives.length === 0) {
+  if (!data.objectives || data.objectives.length === 0) {
     return `${goalLine}<div class="player-sub">Zatím žádné aktivní objectives</div>${showcaseStrip}${statsMini}`;
   }
 
@@ -2055,7 +2060,7 @@ function renderPodium() {
   const podiumGrid = document.getElementById("podiumGrid");
   if (!podiumGrid) return;
 
-  const sorted = data.players
+  const sorted = (data.players || [])
     .map(p => ({ ...p, sharePct: getPlayerOverallSharePct(p), totalUnits: getPlayerTotalUnits(p) }))
     .sort((a, b) => {
       if (b.sharePct !== a.sharePct) return b.sharePct - a.sharePct;
@@ -2102,7 +2107,9 @@ function renderRoster() {
   const sortBy = document.getElementById("sortSelect")?.value || "share";
   const activeNick = authState.currentUser?.mcNick?.toLowerCase();
 
-  const list = data.players
+  const allPlayers = Array.isArray(data.players) ? data.players : [];
+
+  const list = allPlayers
     .map(p => ({ ...p, sharePct: getPlayerOverallSharePct(p), totalUnits: getPlayerTotalUnits(p) }))
     .filter(p => {
       const hay = `${p.nick} ${p.realName || ""}`.toLowerCase();
@@ -2129,7 +2136,7 @@ function renderRoster() {
 
   const countSubtitle = document.getElementById("playersCountSubtitle");
   if (countSubtitle) {
-    countSubtitle.textContent = `Zobrazeno ${list.length} z ${data.players.length} členů guildy • Kliknutím otevřeš detail`;
+    countSubtitle.textContent = `Zobrazeno ${list.length} z ${allPlayers.length} členů guildy • Kliknutím otevřeš detail`;
   }
 
   if (list.length === 0) {
@@ -2305,11 +2312,12 @@ function buildAnnouncementCardHtml(ann, inputPrefix = "roleInput") {
 function renderAnnouncements() {
   applyAnnouncementAuthGuard();
 
+  const listAll = Array.isArray(data.announcements) ? data.announcements : [];
   const wrap = document.getElementById("announcementsList");
   const pinnedSection = document.getElementById("pinnedAnnouncementsSection");
   const pinnedList = document.getElementById("pinnedAnnouncementsList");
 
-  const pinnedItems = data.announcements.filter(a => a.pinned);
+  const pinnedItems = listAll.filter(a => a.pinned);
   if (pinnedSection && pinnedList) {
     if (pinnedItems.length > 0) {
       setHidden(pinnedSection, false);
@@ -2321,11 +2329,11 @@ function renderAnnouncements() {
   }
 
   if (!wrap) return;
-  if (data.announcements.length === 0) {
+  if (listAll.length === 0) {
     wrap.innerHTML = `<div class="card"><p class="muted-text">Zatím nejsou zveřejněna žádná oznámení.</p></div>`;
     return;
   }
-  wrap.innerHTML = data.announcements.map(a => buildAnnouncementCardHtml(a, "roleInput")).join("");
+  wrap.innerHTML = listAll.map(a => buildAnnouncementCardHtml(a, "roleInput")).join("");
 }
 
 function addPoll() {
@@ -2918,7 +2926,7 @@ function deleteHistoryWeek(historyId) {
 function renderHistory() {
   const wrap = document.getElementById("historyList");
   if (!wrap) return;
-  if (data.history.length === 0) {
+  if (!data.history || data.history.length === 0) {
     wrap.innerHTML = `<p class="muted-text text-center">Zatím žádné uzavřené týdny.</p>`;
     return;
   }
@@ -2943,7 +2951,7 @@ function renderHistory() {
           </div>
         </div>
         <div class="player-sub mb-12">${escapeHtml(objsSummary)}</div>
-        ${h.players.map((p, idx) => {
+        ${(h.players || []).map((p, idx) => {
           const breakdown =
             h.objectives && h.objectives.length > 0
               ? h.objectives.map(o => `${o.title}: ${p.contrib?.[o.id] || 0} ${o.unit}`).join(" | ")
@@ -3172,17 +3180,25 @@ function bindStaticEvents() {
   document.getElementById("addPlayerBtn")?.addEventListener("click", addPlayer);
 }
 
+function safeRender(fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.error("Render error:", err);
+  }
+}
+
 function renderAll(options = {}) {
-  renderObjectives();
-  renderPodium();
-  renderRoster();
-  renderPantsTab();
-  renderSwordsTab();
-  renderAnnouncements();
-  renderPolls();
-  if (!options.skipAdmin) renderAdmin();
-  renderHistory();
-  applyPermissions();
+  safeRender(renderObjectives);
+  safeRender(renderPodium);
+  safeRender(renderRoster);
+  safeRender(renderPantsTab);
+  safeRender(renderSwordsTab);
+  safeRender(renderAnnouncements);
+  safeRender(renderPolls);
+  if (!options.skipAdmin) safeRender(renderAdmin);
+  safeRender(renderHistory);
+  safeRender(applyPermissions);
 }
 
 initChristmasSnowfall();
