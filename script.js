@@ -231,7 +231,14 @@ const defaultData = {
 
 function safeReadSession() {
   try {
-    return JSON.parse(sessionStorage.getItem("lap_pit_session")) || null;
+    const raw = sessionStorage.getItem("lap_pit_session") || localStorage.getItem("lap_pit_session_fallback");
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== "object") return null;
+    const username = String(parsed.username || "").trim().toLowerCase();
+    const mcNick = String(parsed.mcNick || "").trim();
+    const role = username === "bowman" ? "admin" : (parsed.role === "admin" ? "admin" : "user");
+    if (!username && !mcNick) return null;
+    return { username, mcNick: mcNick || username, role };
   } catch {
     return null;
   }
@@ -440,10 +447,11 @@ function loadData() {
       const raw = window.location.hash.replace("#pit=", "");
       const parsed = JSON.parse(decodeBase64Utf8(raw));
       const hydrated = hydrateData(parsed);
-      localStorage.setItem("lap_pit_data_v17", JSON.stringify(hydrated));
+      localStorage.setItem("lap_pit_data_v18", JSON.stringify(hydrated));
       return hydrated;
     }
     const saved =
+      localStorage.getItem("lap_pit_data_v18") ||
       localStorage.getItem("lap_pit_data_v17") ||
       localStorage.getItem("lap_pit_data_v16") ||
       localStorage.getItem("lap_pit_data_v15");
@@ -478,7 +486,7 @@ function isUserEditingForm() {
 
 function saveData(touchTimestamp = true, syncRemote = true, skipAdminReRender = false) {
   if (touchTimestamp) data.lastUpdated = formatNowCzech();
-  localStorage.setItem("lap_pit_data_v17", JSON.stringify(data));
+  localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
   renderAll({ skipAdmin: skipAdminReRender });
 
   if (syncRemote && !isSyncingFromRemote) {
@@ -493,7 +501,7 @@ async function initRealtimeSync() {
     const remote = await fetchRemoteData();
     if (remote) {
       data = remote;
-      localStorage.setItem("lap_pit_data_v17", JSON.stringify(data));
+      localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
       renderAll();
     } else {
       await pushRemoteData(data);
@@ -510,7 +518,7 @@ async function initRealtimeSync() {
       if (JSON.stringify(data) !== JSON.stringify(latest)) {
         isSyncingFromRemote = true;
         data = latest;
-        localStorage.setItem("lap_pit_data_v17", JSON.stringify(data));
+        localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
         renderAll();
         if (activePlayerModalId !== null) openPlayerDetailModal(activePlayerModalId, true);
         isSyncingFromRemote = false;
@@ -531,9 +539,12 @@ function saveSavedSwords() {
 
 function saveSession() {
   if (authState.currentUser) {
-    sessionStorage.setItem("lap_pit_session", JSON.stringify(authState.currentUser));
+    const serialized = JSON.stringify(authState.currentUser);
+    try { sessionStorage.setItem("lap_pit_session", serialized); } catch {}
+    try { localStorage.setItem("lap_pit_session_fallback", serialized); } catch {}
   } else {
-    sessionStorage.removeItem("lap_pit_session");
+    try { sessionStorage.removeItem("lap_pit_session"); } catch {}
+    try { localStorage.removeItem("lap_pit_session_fallback"); } catch {}
   }
   applyPermissions();
 }
@@ -664,6 +675,7 @@ function openAuthModal() {
   fb.textContent = "";
   fb.className = "auth-feedback";
   document.getElementById("authModal").classList.add("open");
+  document.getElementById("authUsername")?.focus();
 }
 
 function closeAuthModal() {
@@ -706,8 +718,10 @@ function submitAuthForm(e) {
 
   setTimeout(() => {
     closeAuthModal();
+    renderPantsTab();
+    renderSwordsTab();
     showToast(`Přihlášen jako ${found.mcNick}`);
-  }, 350);
+  }, 200);
 }
 
 function logoutUser() {
@@ -730,23 +744,25 @@ function switchTab(tab) {
     return;
   }
 
-  if ((tab === "pants" || tab === "swords") && !isLoggedIn()) {
-    applyPantsAuthGuard();
-    applySwordsAuthGuard();
-    document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
-    document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
-    document.getElementById(`tab-${tab}`)?.classList.add("active");
-    document.querySelector(`.nav-tab[data-tab="${tab}"]`)?.classList.add("active");
-    openAuthModal();
-    showToast(`Pro vstup do sekce ${tab === "swords" ? "Swords" : "Pants"} se musíš přihlásit.`);
-    return;
-  }
-
   document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
   document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
 
   document.getElementById(`tab-${tab}`)?.classList.add("active");
   document.querySelector(`.nav-tab[data-tab="${tab}"]`)?.classList.add("active");
+
+  if (tab === "pants") {
+    renderPantsTab();
+    if (!isLoggedIn()) {
+      openAuthModal();
+      showToast("Pro enchantování kalhot se musíš přihlásit.");
+    }
+  } else if (tab === "swords") {
+    renderSwordsTab();
+    if (!isLoggedIn()) {
+      openAuthModal();
+      showToast("Pro enchantování mečů se musíš přihlásit.");
+    }
+  }
 }
 
 /* ENCHANT ENGINE (PANTS & SWORDS) */
@@ -2321,7 +2337,7 @@ function applyObjectiveFormToData(objId, triggerSave = false) {
     showToast(`Uloženo a propsáno na přehled: ${obj.title}`);
   } else {
     data.lastUpdated = formatNowCzech();
-    localStorage.setItem("lap_pit_data_v17", JSON.stringify(data));
+    localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
     renderObjectives();
     renderPodium();
     renderRoster();
@@ -2794,6 +2810,13 @@ function showToast(msg) {
 function bindStaticEvents() {
   document.querySelectorAll(".nav-tab[data-tab]").forEach(btn => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      closeAuthModal();
+      closePlayerModal();
+    }
   });
 
   document.addEventListener("click", e => {
