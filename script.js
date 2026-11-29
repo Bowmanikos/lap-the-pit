@@ -83,6 +83,7 @@ const DEFAULT_SWORD_ENCHANT_CATALOG = [
 const RARITY_WEIGHTS = { common: 60, rare: 30, epic: 10 };
 const ROMAN_TIERS = ["", "I", "II", "III"];
 const EMPTY_TIERS_T0_TO_T10 = Array(11).fill(null);
+const SOUND_STORAGE_KEY = "lap_pit_sound_enabled_v1";
 
 function cloneData(val) {
   return JSON.parse(JSON.stringify(val));
@@ -104,6 +105,109 @@ function formatNowCzech() {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit"
+  });
+}
+
+/* ZVUKOVÉ EFEKTY (WEB AUDIO API) */
+let audioCtx = null;
+let soundEnabled = loadSoundPreference();
+
+function loadSoundPreference() {
+  try {
+    const saved = localStorage.getItem(SOUND_STORAGE_KEY);
+    if (saved === null) return true;
+    return saved === "true";
+  } catch {
+    return true;
+  }
+}
+
+function saveSoundPreference() {
+  try {
+    localStorage.setItem(SOUND_STORAGE_KEY, String(soundEnabled));
+  } catch {}
+}
+
+function toggleSoundEnabled() {
+  soundEnabled = !soundEnabled;
+  saveSoundPreference();
+  if (soundEnabled) {
+    playEnchantRollSound();
+  }
+  renderPantsTab();
+  renderSwordsTab();
+  showToast(soundEnabled ? "🔊 Zvuky zapnuty." : "🔇 Zvuky vypnuty.");
+}
+
+function buildSoundToggleButtonHtml(btnId) {
+  const icon = soundEnabled ? "🔊" : "🔇";
+  const label = soundEnabled ? "Zvuk: Zapnuto" : "Zvuk: Vypnuto";
+  const btnClass = soundEnabled ? "btn btn-dark btn-sm" : "btn btn-red btn-sm";
+  return `<button type="button" class="${btnClass}" id="${escapeHtml(btnId)}" data-toggle-sound="1" aria-pressed="${soundEnabled}">${icon} ${label}</button>`;
+}
+
+function getAudioContext() {
+  if (!soundEnabled) return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playEnchantRollSound() {
+  if (!soundEnabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(520, now);
+  osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.13);
+}
+
+function playEpicEnchantSound() {
+  if (!soundEnabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const notes = [587.33, 739.99, 880.0, 1174.66, 1479.98];
+
+  notes.forEach((freq, idx) => {
+    const start = now + idx * 0.055;
+    const duration = idx === notes.length - 1 ? 0.55 : 0.24;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = idx % 2 === 0 ? "sine" : "triangle";
+    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.015, start + duration);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(0.14, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
   });
 }
 
@@ -832,7 +936,7 @@ function switchTab(tab) {
   }
 }
 
-/* ENCHANT ENGINE (PANTS & SWORDS) */
+/* ENCHANT ENGINE (PANTS & SWORDS + ENCHANTING TABLE S HOVER TOOLTIPEM NA ITEMU) */
 function pickRandomRarity() {
   const total = RARITY_WEIGHTS.common + RARITY_WEIGHTS.rare + RARITY_WEIGHTS.epic;
   let r = Math.random() * total;
@@ -878,6 +982,118 @@ function rollNextEnchantFromCatalog(catalog, currentEnchants, isPants = false) {
   };
 }
 
+function buildEnchantingTableHtml({
+  hasItem,
+  itemTitle = "",
+  tier = 0,
+  enchants = [],
+  itemIcon = "⚔️",
+  bookActionAttr = "",
+  awaitingChoice = false,
+  saveActionId = "",
+  discardActionId = ""
+}) {
+  const canClickBook = hasItem && tier < 3 && !awaitingChoice;
+  const bookTitle = !hasItem
+    ? "Nejprve vlož předmět"
+    : awaitingChoice
+      ? "Dosáhl jsi Tier 3 — rozhodni o uložení do sbírky"
+      : tier >= 3
+        ? "Maximální Tier 3"
+        : `Kliknutím přidáš enchant (Tier ${tier + 1})`;
+
+  const bookIcon = awaitingChoice || tier >= 3 ? "✨" : "📖";
+  const bookExtraClass = awaitingChoice || tier >= 3 ? "done-book" : "";
+  const clickLabel = !hasItem
+    ? "Čeká na item"
+    : awaitingChoice
+      ? "Tier 3 hotov"
+      : `Enchant po kliku (T${tier + 1})`;
+
+  const tooltipBodyHtml = enchants.length > 0
+    ? `
+      <div class="etable-tooltip-list">
+        ${enchants.map(e => `
+          <div class="etable-tooltip-enchant enchant-name-${escapeHtml(e.rarity)}">
+            ✦ ${escapeHtml(e.name)} ${ROMAN_TIERS[e.level] || ""}
+          </div>
+        `).join("")}
+      </div>
+    `
+    : `<div class="etable-tooltip-empty">Zatím bez enchantů • Klikni na knížku vpravo.</div>`;
+
+  const centerSlotHtml = hasItem
+    ? `
+      <div
+        class="etable-slot item-slot"
+        tabindex="0"
+        aria-label="${escapeHtml(itemTitle)} • Tier ${tier}/3 — najeď pro zobrazení enchantů"
+      >
+        <span>${itemIcon}</span>
+        <div class="etable-hover-tooltip" role="tooltip">
+          <div class="etable-tooltip-head">
+            <strong>${itemIcon} ${escapeHtml(itemTitle)}</strong>
+            <span class="obj-badge">T${tier}</span>
+          </div>
+          ${tooltipBodyHtml}
+        </div>
+      </div>
+    `
+    : `<div class="etable-slot center-mark" title="Střed mřížky (X) — sem se vloží předmět">✕</div>`;
+
+  const gridCells = [];
+  for (let idx = 0; idx < 9; idx++) {
+    if (idx === 4) {
+      gridCells.push(centerSlotHtml);
+    } else {
+      gridCells.push(`<div class="etable-slot"></div>`);
+    }
+  }
+
+  const collectionChoiceHtml = awaitingChoice
+    ? `
+      <div class="collect-prompt-box">
+        <div class="collect-prompt-title">🏅 Tier 3 hotov — uložit do sbírky?</div>
+        <div class="actions-row mt-10">
+          <button type="button" class="btn btn-green btn-sm" id="${escapeHtml(saveActionId)}">💾 Uložit</button>
+          <button type="button" class="btn btn-red btn-sm" id="${escapeHtml(discardActionId)}">🗑️ Neukládat</button>
+        </div>
+      </div>
+    `
+    : "";
+
+  return `
+    <div class="etable-frame">
+      <div class="etable-header">
+        <span>✨ Enchanting Table</span>
+        <span class="obj-badge">${hasItem ? `Tier ${tier}/3` : "Prázdný"}</span>
+      </div>
+
+      <div class="etable-stage">
+        <div class="etable-left-box">
+          <div class="etable-grid-3x3">
+            ${gridCells.join("")}
+          </div>
+        </div>
+
+        <div class="etable-right-box">
+          <button
+            type="button"
+            class="etable-book-btn ${bookExtraClass}"
+            ${bookActionAttr}
+            ${canClickBook ? "" : "disabled"}
+            title="${escapeHtml(bookTitle)}"
+            aria-label="${escapeHtml(bookTitle)}"
+          >${bookIcon}</button>
+          <span class="etable-click-label">${escapeHtml(clickLabel)}</span>
+          <span class="etable-hover-hint">${hasItem ? `Najeď na ${itemIcon} pro enchanty` : "Vlož předmět vlevo"}</span>
+        </div>
+      </div>
+      ${collectionChoiceHtml}
+    </div>
+  `;
+}
+
 /* PANTS */
 function getColorObj(colorId) {
   return PANTS_COLORS.find(c => c.id === colorId) || PANTS_COLORS[0];
@@ -908,10 +1124,10 @@ function startPantsEnchant() {
   const statusEl = document.getElementById("pantsCrateStatus");
   if (statusEl) {
     statusEl.className = "pants-status-box hit";
-    statusEl.innerHTML = `👖 Připraveny <strong>${escapeHtml(chosenColor.name)}</strong> (Tier 0). Enchantuj je na <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
+    statusEl.innerHTML = `👖 Vloženy <strong>${escapeHtml(chosenColor.name)}</strong> (Tier 0). Najeď na kalhoty pro enchanty a klikni vpravo pro enchantování na <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
   }
 
-  showToast(`Začínáš enchantovat ${chosenColor.name}.`);
+  showToast(`Vloženy ${chosenColor.name} (Tier 0).`);
   renderPantsTab();
 }
 
@@ -925,7 +1141,7 @@ function resetCurrentPants() {
   const statusEl = document.getElementById("pantsCrateStatus");
   if (statusEl) {
     statusEl.className = "pants-status-box";
-    statusEl.innerHTML = `Klikni na <strong>👖 Enchantnout kalhoty</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
+    statusEl.innerHTML = `Vlož kalhoty a pak klikni vpravo pro enchantování přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
   }
   renderPantsTab();
 }
@@ -948,9 +1164,15 @@ function enchantCurrentPantsStep() {
   p.tier += 1;
   p.enchants.push(rolled);
 
+  if (rolled.rarity === "epic") {
+    playEpicEnchantSound();
+  } else {
+    playEnchantRollSound();
+  }
+
   if (p.tier === 3) {
     pantsState.awaitingCollectionChoice = true;
-    showToast(`✨ Dokončeny Tier 3 ${getColorObj(p.colorId).name}! Vyber, zda je chceš do sbírky.`);
+    showToast(`✨ Dokončeny Tier 3 ${getColorObj(p.colorId).name}! Chceš je uložit do sbírky?`);
   } else {
     showToast(`✨ Enchantnuto na Tier ${p.tier} (${rolled.name} ${ROMAN_TIERS[rolled.level]})`);
   }
@@ -973,7 +1195,7 @@ function saveCurrentPantsToCollection() {
   const statusEl = document.getElementById("pantsCrateStatus");
   if (statusEl) {
     statusEl.className = "pants-status-box hit";
-    statusEl.innerHTML = `💾 Kalhoty byly uloženy do sbírky! Můžeš začít enchantovat další pár.`;
+    statusEl.innerHTML = `💾 Kalhoty byly uloženy do sbírky! Můžeš vložit další pár.`;
   }
 
   showToast("💾 Tier 3 kalhoty uloženy do sbírky.");
@@ -988,7 +1210,7 @@ function discardCurrentPantsFromCollection() {
   const statusEl = document.getElementById("pantsCrateStatus");
   if (statusEl) {
     statusEl.className = "pants-status-box";
-    statusEl.innerHTML = `🗑️ Kalhoty nebyly uloženy do sbírky. Klikni na <strong>👖 Enchantnout kalhoty</strong> pro nový kus.`;
+    statusEl.innerHTML = `🗑️ Kalhoty nebyly uloženy do sbírky. Vlož nový pár pro další enchantování.`;
   }
 
   showToast("Kalhoty nebyly uloženy do sbírky.");
@@ -1054,8 +1276,9 @@ function renderPantsTab() {
   const statsRow = document.getElementById("pantsStatsRow");
   if (statsRow) {
     statsRow.innerHTML = `
-      <span>Začaté kalhoty: <strong>${pantsState.craftedCount}</strong></span>
+      <span>Vložené kalhoty: <strong>${pantsState.craftedCount}</strong></span>
       <span>Ve sbírce T3: <strong>${pantsState.savedPants.length}</strong></span>
+      ${buildSoundToggleButtonHtml("toggleSoundBtnPants")}
     `;
   }
 
@@ -1063,57 +1286,29 @@ function renderPantsTab() {
   if (workbench) {
     const p = pantsState.currentPants;
     if (!p) {
-      workbench.innerHTML = `
-        <div class="pants-item-card">
-          <div class="player-name">Žádné rozpracované kalhoty</div>
-          <p class="muted-text mt-6">
-            Klikni vlevo na <strong>👖 Enchantnout kalhoty</strong> a postupně je enchantuj přes <strong>Tier 1 → Tier 2 → Tier 3</strong>. Na Tier 3 si vybereš, zda je chceš do sbírky.
-          </p>
-        </div>
-      `;
+      workbench.innerHTML = buildEnchantingTableHtml({
+        hasItem: false,
+        itemTitle: "",
+        tier: 0,
+        enchants: [],
+        itemIcon: "👖",
+        bookActionAttr: 'data-etable-pants-book="1"',
+        awaitingChoice: false
+      });
     } else {
       const col = getColorObj(p.colorId);
-      const tierLabel = p.tier === 0 ? "Čisté kalhoty (Tier 0)" : `Tier ${p.tier} Kalhoty`;
-      const enchantsHtml = p.enchants.length
-        ? p.enchants.map(e => `
-            <div class="enchant-line border-${escapeHtml(e.rarity)}">
-              <div class="enchant-line-top">
-                <strong class="enchant-name-${escapeHtml(e.rarity)}">${escapeHtml(e.name)} ${ROMAN_TIERS[e.level] || ""}</strong>
-                <span class="rarity-pill rarity-${escapeHtml(e.rarity)}">${escapeHtml(e.rarity)}</span>
-              </div>
-            </div>
-          `).join("")
-        : `<p class="muted-text mt-10">Zatím žádné enchanty. Klikni pro enchantnutí na <strong>Tier 1</strong>.</p>`;
+      workbench.innerHTML = buildEnchantingTableHtml({
+        hasItem: true,
+        itemTitle: col.name,
+        tier: p.tier,
+        enchants: p.enchants,
+        itemIcon: "👖",
+        bookActionAttr: 'data-etable-pants-book="1"',
+        awaitingChoice: pantsState.awaitingCollectionChoice,
+        saveActionId: "savePantsToCollectionBtn",
+        discardActionId: "discardPantsFromCollectionBtn"
+      });
 
-      const actionAreaHtml =
-        p.tier < 3
-          ? `<div class="actions-row"><button type="button" class="btn btn-green" id="enchantPantsStepBtn">✨ Enchantnout na Tier ${p.tier + 1}</button></div>`
-          : `
-            <div class="collect-prompt-box">
-              <div class="collect-prompt-title">🏅 Dosáhl jsi Tier 3! Chceš tyto kalhoty uložit do sbírky?</div>
-              <div class="actions-row mt-10">
-                <button type="button" class="btn btn-green" id="savePantsToCollectionBtn">💾 Uložit do sbírky</button>
-                <button type="button" class="btn btn-red" id="discardPantsFromCollectionBtn">🗑️ Neukládat do sbírky</button>
-              </div>
-            </div>
-          `;
-
-      workbench.innerHTML = `
-        <div class="pants-item-card ${col.cardClass}">
-          <div class="card-header-row">
-            <div>
-              <span class="pants-swatch ${col.swatchClass}"></span>
-              <strong class="player-name">${escapeHtml(col.name)}</strong>
-              <span class="player-sub">• ${escapeHtml(tierLabel)}</span>
-            </div>
-            <span class="obj-badge">Tier ${p.tier}/3</span>
-          </div>
-          ${enchantsHtml}
-          ${actionAreaHtml}
-        </div>
-      `;
-
-      document.getElementById("enchantPantsStepBtn")?.addEventListener("click", enchantCurrentPantsStep);
       document.getElementById("savePantsToCollectionBtn")?.addEventListener("click", saveCurrentPantsToCollection);
       document.getElementById("discardPantsFromCollectionBtn")?.addEventListener("click", discardCurrentPantsFromCollection);
     }
@@ -1202,10 +1397,10 @@ function startSwordEnchant() {
   const statusEl = document.getElementById("swordStartStatus");
   if (statusEl) {
     statusEl.className = "pants-status-box hit";
-    statusEl.innerHTML = `⚔️ Připraven <strong>Pit Sword</strong> (Tier 0). Enchantuj ho na <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
+    statusEl.innerHTML = `⚔️ Vložen <strong>Pit Sword</strong> (Tier 0). Najeď na meč pro enchanty a klikni vpravo pro enchantování na <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
   }
 
-  showToast("Začínáš enchantovat Pit Sword.");
+  showToast("Vložen Pit Sword (Tier 0).");
   renderSwordsTab();
 }
 
@@ -1220,7 +1415,7 @@ function resetCurrentSword() {
   const statusEl = document.getElementById("swordStartStatus");
   if (statusEl) {
     statusEl.className = "pants-status-box";
-    statusEl.innerHTML = `Klikni na <strong>⚔️ Enchantnout meč</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
+    statusEl.innerHTML = `Vlož Pit Sword a pak klikni vpravo pro enchantování přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
   }
 
   renderSwordsTab();
@@ -1244,9 +1439,15 @@ function enchantCurrentSwordStep() {
   s.tier += 1;
   s.enchants.push(rolled);
 
+  if (rolled.rarity === "epic") {
+    playEpicEnchantSound();
+  } else {
+    playEnchantRollSound();
+  }
+
   if (s.tier === 3) {
     swordsState.awaitingCollectionChoice = true;
-    showToast(`✨ Dokončen Tier 3 meč! Vyber, zda ho chceš do sbírky.`);
+    showToast(`✨ Dokončen Tier 3 meč! Chceš ho přidat do sbírky?`);
   } else {
     showToast(`✨ Enchantnuto na Tier ${s.tier} (${rolled.name} ${ROMAN_TIERS[rolled.level]})`);
   }
@@ -1269,7 +1470,7 @@ function saveCurrentSwordToCollection() {
   const statusEl = document.getElementById("swordStartStatus");
   if (statusEl) {
     statusEl.className = "pants-status-box hit";
-    statusEl.innerHTML = `💾 Meč byl uložen do sbírky! Můžeš začít enchantovat další meč.`;
+    statusEl.innerHTML = `💾 Meč byl uložen do sbírky! Můžeš vložit další meč.`;
   }
 
   showToast("💾 Tier 3 meč uložen do sbírky.");
@@ -1284,7 +1485,7 @@ function discardCurrentSwordFromCollection() {
   const statusEl = document.getElementById("swordStartStatus");
   if (statusEl) {
     statusEl.className = "pants-status-box";
-    statusEl.innerHTML = `🗑️ Meč nebyl uložen do sbírky. Klikni na <strong>⚔️ Enchantnout meč</strong> pro nový meč.`;
+    statusEl.innerHTML = `🗑️ Meč nebyl uložen do sbírky. Vlož nový meč pro další enchantování.`;
   }
 
   showToast("Meč nebyl uložen do sbírky.");
@@ -1350,8 +1551,9 @@ function renderSwordsTab() {
   const statsRow = document.getElementById("swordsStatsRow");
   if (statsRow) {
     statsRow.innerHTML = `
-      <span>Začaté meče: <strong>${swordsState.craftedCount}</strong></span>
+      <span>Vložené meče: <strong>${swordsState.craftedCount}</strong></span>
       <span>Ve sbírce T3: <strong>${swordsState.savedSwords.length}</strong></span>
+      ${buildSoundToggleButtonHtml("toggleSoundBtnSwords")}
     `;
   }
 
@@ -1359,55 +1561,28 @@ function renderSwordsTab() {
   if (workbench) {
     const s = swordsState.currentSword;
     if (!s) {
-      workbench.innerHTML = `
-        <div class="pants-item-card">
-          <div class="player-name">Žádný rozpracovaný meč</div>
-          <p class="muted-text mt-6">
-            Klikni vlevo na <strong>⚔️ Enchantnout meč</strong> a postupně ho enchantuj přes <strong>Tier 1 → Tier 2 → Tier 3</strong>. Na Tier 3 si vybereš, zda ho chceš do sbírky.
-          </p>
-        </div>
-      `;
+      workbench.innerHTML = buildEnchantingTableHtml({
+        hasItem: false,
+        itemTitle: "",
+        tier: 0,
+        enchants: [],
+        itemIcon: "⚔️",
+        bookActionAttr: 'data-etable-sword-book="1"',
+        awaitingChoice: false
+      });
     } else {
-      const tierLabel = s.tier === 0 ? "Čistý meč (Tier 0)" : `Tier ${s.tier} Meč`;
-      const enchantsHtml = s.enchants.length
-        ? s.enchants.map(e => `
-            <div class="enchant-line border-${escapeHtml(e.rarity)}">
-              <div class="enchant-line-top">
-                <strong class="enchant-name-${escapeHtml(e.rarity)}">${escapeHtml(e.name)} ${ROMAN_TIERS[e.level] || ""}</strong>
-                <span class="rarity-pill rarity-${escapeHtml(e.rarity)}">${escapeHtml(e.rarity)}</span>
-              </div>
-            </div>
-          `).join("")
-        : `<p class="muted-text mt-10">Zatím žádné enchanty. Klikni pro enchantnutí na <strong>Tier 1</strong>.</p>`;
+      workbench.innerHTML = buildEnchantingTableHtml({
+        hasItem: true,
+        itemTitle: s.name || "Pit Sword",
+        tier: s.tier,
+        enchants: s.enchants,
+        itemIcon: "⚔️",
+        bookActionAttr: 'data-etable-sword-book="1"',
+        awaitingChoice: swordsState.awaitingCollectionChoice,
+        saveActionId: "saveSwordToCollectionBtn",
+        discardActionId: "discardSwordFromCollectionBtn"
+      });
 
-      const actionAreaHtml =
-        s.tier < 3
-          ? `<div class="actions-row"><button type="button" class="btn btn-green" id="enchantSwordStepBtn">✨ Enchantnout na Tier ${s.tier + 1}</button></div>`
-          : `
-            <div class="collect-prompt-box">
-              <div class="collect-prompt-title">🏅 Dosáhl jsi Tier 3! Chceš tento meč uložit do sbírky?</div>
-              <div class="actions-row mt-10">
-                <button type="button" class="btn btn-green" id="saveSwordToCollectionBtn">💾 Uložit do sbírky</button>
-                <button type="button" class="btn btn-red" id="discardSwordFromCollectionBtn">🗑️ Neukládat do sbírky</button>
-              </div>
-            </div>
-          `;
-
-      workbench.innerHTML = `
-        <div class="pants-item-card color-sword">
-          <div class="card-header-row">
-            <div>
-              <strong class="player-name">⚔️ ${escapeHtml(s.name || "Pit Sword")}</strong>
-              <span class="player-sub">• ${escapeHtml(tierLabel)}</span>
-            </div>
-            <span class="obj-badge">Tier ${s.tier}/3</span>
-          </div>
-          ${enchantsHtml}
-          ${actionAreaHtml}
-        </div>
-      `;
-
-      document.getElementById("enchantSwordStepBtn")?.addEventListener("click", enchantCurrentSwordStep);
       document.getElementById("saveSwordToCollectionBtn")?.addEventListener("click", saveCurrentSwordToCollection);
       document.getElementById("discardSwordFromCollectionBtn")?.addEventListener("click", discardCurrentSwordFromCollection);
     }
@@ -2914,6 +3089,11 @@ function bindStaticEvents() {
   });
 
   document.addEventListener("click", e => {
+    if (e.target.closest("[data-toggle-sound]")) {
+      toggleSoundEnabled();
+      return;
+    }
+
     const gotoTab = e.target.closest("[data-goto-tab]");
     if (gotoTab) {
       switchTab(gotoTab.dataset.gotoTab);
@@ -2932,6 +3112,16 @@ function bindStaticEvents() {
 
     if (e.target.id === "playerModal") {
       closePlayerModal();
+      return;
+    }
+
+    if (e.target.closest("[data-etable-pants-book]")) {
+      enchantCurrentPantsStep();
+      return;
+    }
+
+    if (e.target.closest("[data-etable-sword-book]")) {
+      enchantCurrentSwordStep();
       return;
     }
 
