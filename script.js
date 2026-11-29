@@ -83,7 +83,7 @@ const DEFAULT_SWORD_ENCHANT_CATALOG = [
   { id: "sw_shark", name: "Shark", rarity: "epic" }
 ];
 
-const RARITY_WEIGHTS = { common: 60, rare: 30, epic: 10 };
+const DEFAULT_USER_RARITY_WEIGHTS = { common: 60, rare: 30, epic: 10 };
 const ROMAN_TIERS = ["", "I", "II", "III"];
 const EMPTY_TIERS_T0_TO_T10 = Array(11).fill(null);
 const SOUND_STORAGE_KEY = "lap_pit_sound_enabled_v1";
@@ -1362,13 +1362,171 @@ function switchTab(tab) {
   }
 }
 
+/* VLASTNÍ ŠANCE NA RARITU PRO KAŽDÉHO UŽIVATELE + FORMÁT HLÁŠKY MEČE */
+function normalizeRarityWeights(raw) {
+  const src = raw && typeof raw === "object" ? raw : DEFAULT_USER_RARITY_WEIGHTS;
+  const common = Math.max(0, Number(src.common) || 0);
+  const rare = Math.max(0, Number(src.rare) || 0);
+  const epic = Math.max(0, Number(src.epic) || 0);
+
+  if (common + rare + epic <= 0) {
+    return { ...DEFAULT_USER_RARITY_WEIGHTS };
+  }
+  return { common, rare, epic };
+}
+
+function getUserRarityStorageKey() {
+  const userKey = String(authState.currentUser?.username || authState.currentUser?.mcNick || "guest")
+    .trim()
+    .toLowerCase();
+  return `lap_pit_rarity_weights_v1_${userKey}`;
+}
+
+function getActiveRarityWeights() {
+  if (!isLoggedIn()) return { ...DEFAULT_USER_RARITY_WEIGHTS };
+  try {
+    const raw = localStorage.getItem(getUserRarityStorageKey());
+    if (!raw) return { ...DEFAULT_USER_RARITY_WEIGHTS };
+    return normalizeRarityWeights(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_USER_RARITY_WEIGHTS };
+  }
+}
+
+function saveUserRarityWeights(weights) {
+  const normalized = normalizeRarityWeights(weights);
+  try {
+    localStorage.setItem(getUserRarityStorageKey(), JSON.stringify(normalized));
+  } catch {}
+  return normalized;
+}
+
+function formatRarityPercentages(weights) {
+  const w = normalizeRarityWeights(weights);
+  const sum = w.common + w.rare + w.epic;
+  const toPct = v => ((v / sum) * 100).toFixed(1).replace(".", ",");
+  return {
+    commonPct: `${toPct(w.common)} %`,
+    rarePct: `${toPct(w.rare)} %`,
+    epicPct: `${toPct(w.epic)} %`,
+    sum
+  };
+}
+
+function getCurrentPlayerPrestigeValue() {
+  const nick = (getCurrentActorNick() || "").toLowerCase();
+  const foundPlayer = (data.players || []).find(
+    p => String(p?.nick || "").trim().toLowerCase() === nick
+  );
+  const prestige = Number(foundPlayer?.prestige);
+  return Number.isFinite(prestige) && prestige > 0 ? Math.floor(prestige) : 120;
+}
+
+function formatSwordEnchantAnnouncement(tier, enchantObj, playerName, prestigeVal) {
+  const romanTier = ROMAN_TIERS[tier] || String(tier || "");
+  const enchantName = enchantObj?.name || "Enchant";
+  const rarityUpper = String(enchantObj?.rarity || "common").toUpperCase();
+  const actor = playerName || getCurrentActorNick() || "jmeno";
+  const prestige = Number.isFinite(Number(prestigeVal)) ? Math.floor(Number(prestigeVal)) : 120;
+
+  return `ENCHANTED! Tier ${romanTier} Sword with ${enchantName} (${rarityUpper} ENCHANT) by [${prestige}] (${actor})`;
+}
+
+function buildUserRarityCustomizerHtml(prefix) {
+  const w = getActiveRarityWeights();
+  const pct = formatRarityPercentages(w);
+  const actor = escapeHtml(getCurrentActorNick() || authState.currentUser?.username || "Hráč");
+
+  return `
+    <div class="card rarity-odds-card" data-rarity-card="${escapeHtml(prefix)}">
+      <div class="card-header-row">
+        <div>
+          <h3>🎲 Vlastní šance na raritu (${actor})</h3>
+          <p class="muted-text">Nastav váhy pro Common, Rare a Epic — procenta se přepočítávají automaticky ze součtu vah.</p>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-dark btn-sm" data-rarity-preset="default">Výchozí (60/30/10)</button>
+          <button type="button" class="btn btn-dark btn-sm" data-rarity-preset="balanced">Vyrovnané (34/33/33)</button>
+          <button type="button" class="btn btn-dark btn-sm" data-rarity-preset="epic">Víc Epic (40/35/25)</button>
+        </div>
+      </div>
+
+      <div class="rarity-odds-grid">
+        <div class="rarity-odds-box common">
+          <div class="rarity-odds-top">
+            <span class="enchant-name-common">⚪ Common</span>
+            <span class="rarity-odds-pct" data-pct-for="common">${pct.commonPct}</span>
+          </div>
+          <input type="number" min="0" max="10000" step="1" data-rarity-input="common" value="${w.common}" />
+        </div>
+
+        <div class="rarity-odds-box rare">
+          <div class="rarity-odds-top">
+            <span class="enchant-name-rare">🔵 Rare</span>
+            <span class="rarity-odds-pct" data-pct-for="rare">${pct.rarePct}</span>
+          </div>
+          <input type="number" min="0" max="10000" step="1" data-rarity-input="rare" value="${w.rare}" />
+        </div>
+
+        <div class="rarity-odds-box epic">
+          <div class="rarity-odds-top">
+            <span class="enchant-name-epic">🟣 Epic</span>
+            <span class="rarity-odds-pct" data-pct-for="epic">${pct.epicPct}</span>
+          </div>
+          <input type="number" min="0" max="10000" step="1" data-rarity-input="epic" value="${w.epic}" />
+        </div>
+      </div>
+
+      <div class="rarity-odds-footer">
+        <span class="muted-text">Součet vah: <strong data-weights-sum>${pct.sum}</strong></span>
+        <button type="button" class="btn btn-green btn-sm" data-save-rarity-weights="1">💾 Uložit moje šance</button>
+      </div>
+    </div>
+  `;
+}
+
+function readRarityCardValues(cardEl) {
+  if (!cardEl) return getActiveRarityWeights();
+  const common = cardEl.querySelector('[data-rarity-input="common"]')?.value ?? 0;
+  const rare = cardEl.querySelector('[data-rarity-input="rare"]')?.value ?? 0;
+  const epic = cardEl.querySelector('[data-rarity-input="epic"]')?.value ?? 0;
+  return normalizeRarityWeights({ common, rare, epic });
+}
+
+function refreshRarityCardPreview(cardEl, weights) {
+  if (!cardEl) return;
+  const pct = formatRarityPercentages(weights);
+  const setText = (sel, txt) => {
+    const el = cardEl.querySelector(sel);
+    if (el) el.textContent = txt;
+  };
+  setText('[data-pct-for="common"]', pct.commonPct);
+  setText('[data-pct-for="rare"]', pct.rarePct);
+  setText('[data-pct-for="epic"]', pct.epicPct);
+  setText("[data-weights-sum]", String(pct.sum));
+}
+
+function syncAllRarityCardsInDom(weights) {
+  const normalized = normalizeRarityWeights(weights);
+  document.querySelectorAll("[data-rarity-card]").forEach(card => {
+    const cInput = card.querySelector('[data-rarity-input="common"]');
+    const rInput = card.querySelector('[data-rarity-input="rare"]');
+    const eInput = card.querySelector('[data-rarity-input="epic"]');
+    if (cInput) cInput.value = normalized.common;
+    if (rInput) rInput.value = normalized.rare;
+    if (eInput) eInput.value = normalized.epic;
+    refreshRarityCardPreview(card, normalized);
+  });
+}
+
 /* ENCHANT ENGINE (PANTS & SWORDS + ENCHANTING TABLE S HOVER TOOLTIPEM NA ITEMU) */
 function pickRandomRarity() {
-  const total = RARITY_WEIGHTS.common + RARITY_WEIGHTS.rare + RARITY_WEIGHTS.epic;
+  const weights = getActiveRarityWeights();
+  const total = weights.common + weights.rare + weights.epic;
   let r = Math.random() * total;
-  if (r < RARITY_WEIGHTS.common) return "common";
-  r -= RARITY_WEIGHTS.common;
-  if (r < RARITY_WEIGHTS.rare) return "rare";
+  if (r < weights.common) return "common";
+  r -= weights.common;
+  if (r < weights.rare) return "rare";
   return "epic";
 }
 
@@ -1740,6 +1898,11 @@ function renderPantsTab() {
     }
   }
 
+  const rarityBox = document.getElementById("pantsRarityCustomizer");
+  if (rarityBox) {
+    rarityBox.innerHTML = buildUserRarityCustomizerHtml("pants");
+  }
+
   const catalogGrid = document.getElementById("enchantCatalogGrid");
   if (catalogGrid) {
     const catalog = data.enchantCatalog || [];
@@ -1817,7 +1980,8 @@ function startSwordEnchant() {
     id: `sword_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     name: "Pit Sword",
     tier: 0,
-    enchants: []
+    enchants: [],
+    lastAnnouncement: ""
   };
 
   const statusEl = document.getElementById("swordStartStatus");
@@ -1863,7 +2027,13 @@ function enchantCurrentSwordStep() {
   }
 
   s.tier += 1;
+  const actorName = getCurrentActorNick() || authState.currentUser?.username || "jmeno";
+  const prestigeVal = getCurrentPlayerPrestigeValue();
+  const rollMessage = formatSwordEnchantAnnouncement(s.tier, rolled, actorName, prestigeVal);
+
+  rolled.announcement = rollMessage;
   s.enchants.push(rolled);
+  s.lastAnnouncement = rollMessage;
 
   if (rolled.rarity === "epic") {
     playEpicEnchantSound();
@@ -1873,11 +2043,9 @@ function enchantCurrentSwordStep() {
 
   if (s.tier === 3) {
     swordsState.awaitingCollectionChoice = true;
-    showToast(`✨ Dokončen Tier 3 meč! Chceš ho přidat do sbírky?`);
-  } else {
-    showToast(`✨ Enchantnuto na Tier ${s.tier} (${rolled.name} ${ROMAN_TIERS[rolled.level]})`);
   }
 
+  showToast(rollMessage);
   renderSwordsTab();
 }
 
@@ -1984,8 +2152,8 @@ function renderSwordsTab() {
   }
 
   const workbench = document.getElementById("activeSwordWorkbench");
+  const s = swordsState.currentSword;
   if (workbench) {
-    const s = swordsState.currentSword;
     if (!s) {
       workbench.innerHTML = buildEnchantingTableHtml({
         hasItem: false,
@@ -1997,21 +2165,31 @@ function renderSwordsTab() {
         awaitingChoice: false
       });
     } else {
-      workbench.innerHTML = buildEnchantingTableHtml({
-        hasItem: true,
-        itemTitle: s.name || "Pit Sword",
-        tier: s.tier,
-        enchants: s.enchants,
-        itemIcon: "⚔️",
-        bookActionAttr: 'data-etable-sword-book="1"',
-        awaitingChoice: swordsState.awaitingCollectionChoice,
-        saveActionId: "saveSwordToCollectionBtn",
-        discardActionId: "discardSwordFromCollectionBtn"
-      });
+      const announcementHtml = s.lastAnnouncement
+        ? `<div class="sword-enchant-banner">${escapeHtml(s.lastAnnouncement)}</div>`
+        : "";
+
+      workbench.innerHTML =
+        buildEnchantingTableHtml({
+          hasItem: true,
+          itemTitle: s.name || "Pit Sword",
+          tier: s.tier,
+          enchants: s.enchants,
+          itemIcon: "⚔️",
+          bookActionAttr: 'data-etable-sword-book="1"',
+          awaitingChoice: swordsState.awaitingCollectionChoice,
+          saveActionId: "saveSwordToCollectionBtn",
+          discardActionId: "discardSwordFromCollectionBtn"
+        }) + announcementHtml;
 
       document.getElementById("saveSwordToCollectionBtn")?.addEventListener("click", saveCurrentSwordToCollection);
       document.getElementById("discardSwordFromCollectionBtn")?.addEventListener("click", discardCurrentSwordFromCollection);
     }
+  }
+
+  const rarityBox = document.getElementById("swordsRarityCustomizer");
+  if (rarityBox) {
+    rarityBox.innerHTML = buildUserRarityCustomizerHtml("swords");
   }
 
   const catalogGrid = document.getElementById("swordEnchantCatalogGrid");
@@ -3527,6 +3705,38 @@ function bindStaticEvents() {
       return;
     }
 
+    const presetBtn = e.target.closest("[data-rarity-preset]");
+    if (presetBtn) {
+      if (!isLoggedIn()) {
+        openAuthModal();
+        return;
+      }
+      const preset = presetBtn.dataset.rarityPreset;
+      const weights =
+        preset === "balanced"
+          ? { common: 34, rare: 33, epic: 33 }
+          : preset === "epic"
+            ? { common: 40, rare: 35, epic: 25 }
+            : { common: 60, rare: 30, epic: 10 };
+      const saved = saveUserRarityWeights(weights);
+      syncAllRarityCardsInDom(saved);
+      showToast(`Nastaven preset: ${presetBtn.textContent.trim()}`);
+      return;
+    }
+
+    const saveRarityBtn = e.target.closest("[data-save-rarity-weights]");
+    if (saveRarityBtn) {
+      if (!isLoggedIn()) {
+        openAuthModal();
+        return;
+      }
+      const card = saveRarityBtn.closest("[data-rarity-card]");
+      const saved = saveUserRarityWeights(readRarityCardValues(card));
+      syncAllRarityCardsInDom(saved);
+      showToast(`Uloženy vlastní šance (${saved.common} / ${saved.rare} / ${saved.epic}).`);
+      return;
+    }
+
     if (e.target.closest("[data-etable-pants-book]")) {
       enchantCurrentPantsStep();
       return;
@@ -3650,6 +3860,13 @@ function bindStaticEvents() {
   });
 
   document.addEventListener("input", e => {
+    const rarityInput = e.target.closest("[data-rarity-card] [data-rarity-input]");
+    if (rarityInput) {
+      const card = rarityInput.closest("[data-rarity-card]");
+      refreshRarityCardPreview(card, readRarityCardValues(card));
+      return;
+    }
+
     const liveObjInput = e.target.closest("[data-live-obj]");
     if (liveObjInput) {
       applyObjectiveFormToData(liveObjInput.dataset.liveObj, false);
