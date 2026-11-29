@@ -50,6 +50,35 @@ const DEFAULT_ENCHANT_CATALOG = [
   { id: "enc_really_alive", name: "Really Alive", rarity: "epic" }
 ];
 
+const DEFAULT_SWORD_ENCHANT_CATALOG = [
+  { id: "sw_xp_bump", name: "XP Bump", rarity: "common" },
+  { id: "sw_bounty_reaper", name: "Bounty Reaper", rarity: "common" },
+  { id: "sw_sharp", name: "Sharp", rarity: "common" },
+  { id: "sw_counter_janitor", name: "Counter-Janitor", rarity: "common" },
+  { id: "sw_beat_spammer", name: "Beat The Spammer", rarity: "common" },
+  { id: "sw_king_buster", name: "King Buster", rarity: "common" },
+  { id: "sw_gold_boosted", name: "Gold and Boosted", rarity: "common" },
+  { id: "sw_revengeance", name: "Revengeance", rarity: "common" },
+  { id: "sw_speedy_kill", name: "Speedy Kill", rarity: "common" },
+  { id: "sw_gold_bump", name: "Gold Bump", rarity: "common" },
+  { id: "sw_diamond_stomp", name: "Diamond Stomp", rarity: "rare" },
+  { id: "sw_lifesteal", name: "Lifesteal", rarity: "rare" },
+  { id: "sw_pain_focus", name: "Pain Focus", rarity: "rare" },
+  { id: "sw_guts", name: "Guts", rarity: "rare" },
+  { id: "sw_speedy_hit", name: "Speedy Hit", rarity: "rare" },
+  { id: "sw_berserker", name: "Berserker", rarity: "rare" },
+  { id: "sw_xp_boost", name: "XP Boost", rarity: "rare" },
+  { id: "sw_fancy_raider", name: "Fancy Raider", rarity: "rare" },
+  { id: "sw_equalizer", name: "Equalizer", rarity: "rare" },
+  { id: "sw_gold_boost", name: "Gold Boost", rarity: "rare" },
+  { id: "sw_healer", name: "Healer", rarity: "epic" },
+  { id: "sw_wasp", name: "Wasp", rarity: "epic" },
+  { id: "sw_billionaire", name: "Billionaire", rarity: "epic" },
+  { id: "sw_executioner", name: "Executioner", rarity: "epic" },
+  { id: "sw_wolf_pack", name: "Wolf Pack", rarity: "epic" },
+  { id: "sw_shark", name: "Shark", rarity: "epic" }
+];
+
 const RARITY_WEIGHTS = { common: 60, rare: 30, epic: 10 };
 const ROMAN_TIERS = ["", "I", "II", "III"];
 const EMPTY_TIERS_T0_TO_T10 = Array(11).fill(null);
@@ -170,6 +199,7 @@ const defaultData = {
   lastUpdated: formatNowCzech(),
   totalChestOverride: null,
   enchantCatalog: cloneData(DEFAULT_ENCHANT_CATALOG),
+  swordEnchantCatalog: cloneData(DEFAULT_SWORD_ENCHANT_CATALOG),
   objectives: createInitialObjectives(),
   announcements: [
     {
@@ -207,9 +237,9 @@ function safeReadSession() {
   }
 }
 
-function safeReadSavedPants() {
+function safeReadArrayStorage(key) {
   try {
-    const arr = JSON.parse(localStorage.getItem("lap_pit_saved_pants_v1"));
+    const arr = JSON.parse(localStorage.getItem(key));
     return Array.isArray(arr) ? arr : [];
   } catch {
     return [];
@@ -217,11 +247,19 @@ function safeReadSavedPants() {
 }
 
 const authState = { currentUser: safeReadSession() };
+
 const pantsState = {
-  cratesOpened: 0,
-  pantsDroppedCount: 0,
+  craftedCount: 0,
   currentPants: null,
-  savedPants: safeReadSavedPants()
+  awaitingCollectionChoice: false,
+  savedPants: safeReadArrayStorage("lap_pit_saved_pants_v1")
+};
+
+const swordsState = {
+  craftedCount: 0,
+  currentSword: null,
+  awaitingCollectionChoice: false,
+  savedSwords: safeReadArrayStorage("lap_pit_saved_swords_v1")
 };
 
 let data = loadData();
@@ -336,6 +374,16 @@ function toArray(val) {
   return [];
 }
 
+function normalizeEnchantCatalogList(rawList, fallbackList, prefix) {
+  const arr = toArray(rawList);
+  if (arr.length === 0) return cloneData(fallbackList);
+  return arr.map((e, i) => ({
+    id: String(e?.id || `${prefix}_${i}`),
+    name: String(e?.name || "Enchant"),
+    rarity: ["common", "rare", "epic"].includes(e?.rarity) ? e.rarity : "common"
+  }));
+}
+
 function hydrateData(parsed) {
   const base = cloneData(defaultData);
   const src = parsed && typeof parsed === "object" ? parsed : {};
@@ -344,16 +392,6 @@ function hydrateData(parsed) {
     src.totalChestOverride === null || src.totalChestOverride === undefined || src.totalChestOverride === ""
       ? null
       : Math.min(10, Math.max(0, Number(src.totalChestOverride) || 0));
-
-  const rawCatalog = toArray(src.enchantCatalog);
-  const catalog =
-    rawCatalog.length > 0
-      ? rawCatalog.map((e, i) => ({
-          id: String(e?.id || `enc_${i}`),
-          name: String(e?.name || "Enchant"),
-          rarity: ["common", "rare", "epic"].includes(e?.rarity) ? e.rarity : "common"
-        }))
-      : cloneData(DEFAULT_ENCHANT_CATALOG);
 
   const rawPlayers = toArray(src.players);
   const rawObjectives = toArray(src.objectives);
@@ -364,7 +402,12 @@ function hydrateData(parsed) {
     weekName: String(src.weekName || base.weekName),
     lastUpdated: src.lastUpdated || formatNowCzech(),
     totalChestOverride: overrideVal,
-    enchantCatalog: catalog,
+    enchantCatalog: normalizeEnchantCatalogList(src.enchantCatalog, DEFAULT_ENCHANT_CATALOG, "enc"),
+    swordEnchantCatalog: normalizeEnchantCatalogList(
+      src.swordEnchantCatalog,
+      DEFAULT_SWORD_ENCHANT_CATALOG,
+      "sw"
+    ),
     objectives: rawObjectives.length > 0 ? rawObjectives.map(normalizeObjective) : base.objectives,
     announcements: toArray(src.announcements).map(a => ({
       ...(a && typeof a === "object" ? a : {}),
@@ -482,6 +525,10 @@ function saveSavedPants() {
   localStorage.setItem("lap_pit_saved_pants_v1", JSON.stringify(pantsState.savedPants));
 }
 
+function saveSavedSwords() {
+  localStorage.setItem("lap_pit_saved_swords_v1", JSON.stringify(swordsState.savedSwords));
+}
+
 function saveSession() {
   if (authState.currentUser) {
     sessionStorage.setItem("lap_pit_session", JSON.stringify(authState.currentUser));
@@ -556,6 +603,23 @@ function applyPantsAuthGuard() {
   }
 }
 
+function applySwordsAuthGuard() {
+  const gate = document.getElementById("swordsAuthGate");
+  const content = document.getElementById("swordsAuthenticatedContent");
+  const adminSwordCard = document.getElementById("adminSwordEnchantCreatorCard");
+
+  setHidden(adminSwordCard, !isAdmin());
+  if (!gate || !content) return;
+
+  if (isLoggedIn()) {
+    setHidden(gate, true);
+    setHidden(content, false);
+  } else {
+    setHidden(gate, false);
+    setHidden(content, true);
+  }
+}
+
 function applyPermissions() {
   document.querySelectorAll("[data-admin-only]").forEach(el => {
     setHidden(el, !isAdmin());
@@ -587,6 +651,7 @@ function applyPermissions() {
   if (!isAdmin() && adminTab?.classList.contains("active")) switchTab("overview");
 
   applyPantsAuthGuard();
+  applySwordsAuthGuard();
   applyAnnouncementAuthGuard();
   applyPollAuthGuard();
 }
@@ -630,6 +695,7 @@ function submitAuthForm(e) {
   authState.currentUser = { username: found.username, mcNick: found.mcNick, role: effectiveRole };
   saveSession();
   renderPantsTab();
+  renderSwordsTab();
   feedback.textContent = `Přihlášeno jako ${found.mcNick} (${effectiveRole}).`;
   feedback.className = "auth-feedback ok";
   renderPodium();
@@ -648,6 +714,7 @@ function logoutUser() {
   authState.currentUser = null;
   saveSession();
   renderPantsTab();
+  renderSwordsTab();
   renderPodium();
   renderRoster();
   renderAnnouncements();
@@ -663,14 +730,15 @@ function switchTab(tab) {
     return;
   }
 
-  if (tab === "pants" && !isLoggedIn()) {
+  if ((tab === "pants" || tab === "swords") && !isLoggedIn()) {
     applyPantsAuthGuard();
+    applySwordsAuthGuard();
     document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
     document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
-    document.getElementById("tab-pants")?.classList.add("active");
-    document.querySelector('.nav-tab[data-tab="pants"]')?.classList.add("active");
+    document.getElementById(`tab-${tab}`)?.classList.add("active");
+    document.querySelector(`.nav-tab[data-tab="${tab}"]`)?.classList.add("active");
     openAuthModal();
-    showToast("Pro vstup do sekce Pants se musíš přihlásit.");
+    showToast(`Pro vstup do sekce ${tab === "swords" ? "Swords" : "Pants"} se musíš přihlásit.`);
     return;
   }
 
@@ -681,71 +749,7 @@ function switchTab(tab) {
   document.querySelector(`.nav-tab[data-tab="${tab}"]`)?.classList.add("active");
 }
 
-/* PANTS */
-function getColorObj(colorId) {
-  return PANTS_COLORS.find(c => c.id === colorId) || PANTS_COLORS[0];
-}
-
-function pickRandomPantsColor() {
-  return PANTS_COLORS[Math.floor(Math.random() * PANTS_COLORS.length)];
-}
-
-function openPantsCrate() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-
-  const chestTier = Number(document.getElementById("pantsChestTier")?.value || 10);
-  const chanceByTier = { 8: 6, 9: 8, 10: 10 };
-  const chance = chanceByTier[chestTier] ?? 8;
-
-  pantsState.cratesOpened += 1;
-  const hit = Math.random() * 100 < chance;
-  const statusEl = document.getElementById("pantsCrateStatus");
-
-  if (hit) {
-    const droppedColor = pickRandomPantsColor();
-    pantsState.pantsDroppedCount += 1;
-    pantsState.currentPants = {
-      id: `pants_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      colorId: droppedColor.id,
-      tier: 0,
-      enchants: [],
-      fromChest: `Tier ${chestTier} Bedna`
-    };
-    const msg = `Gratuluju získal si ${droppedColor.name}`;
-    if (statusEl) {
-      statusEl.className = "pants-status-box hit";
-      statusEl.innerHTML = `🎉 <strong>${escapeHtml(msg)}!</strong> Teď je můžeš enchantovat přes Tier 1 → Tier 2 → Tier 3.`;
-    }
-    showToast(`🎉 ${msg}!`);
-  } else {
-    const missMsg = "Nevadi, zkus to priste";
-    if (statusEl) {
-      statusEl.className = "pants-status-box miss";
-      statusEl.innerHTML = `❌ <strong>${escapeHtml(missMsg)}</strong>`;
-    }
-    showToast(missMsg);
-  }
-
-  renderPantsTab();
-}
-
-function resetCurrentPants() {
-  if (!isLoggedIn()) {
-    openAuthModal();
-    return;
-  }
-  pantsState.currentPants = null;
-  const statusEl = document.getElementById("pantsCrateStatus");
-  if (statusEl) {
-    statusEl.className = "pants-status-box";
-    statusEl.innerHTML = `Vyber <strong>Tier 8</strong>, <strong>Tier 9</strong> nebo <strong>Tier 10</strong> bednu a klikni na <strong>🎁 Vyzvednout bednu</strong>.`;
-  }
-  renderPantsTab();
-}
-
+/* ENCHANT ENGINE (PANTS & SWORDS) */
 function pickRandomRarity() {
   const total = RARITY_WEIGHTS.common + RARITY_WEIGHTS.rare + RARITY_WEIGHTS.epic;
   let r = Math.random() * total;
@@ -755,17 +759,17 @@ function pickRandomRarity() {
   return "epic";
 }
 
-function rollNextEnchant(currentEnchants) {
-  const catalog = data.enchantCatalog || [];
-  if (catalog.length === 0) return null;
+function rollNextEnchantFromCatalog(catalog, currentEnchants, isPants = false) {
+  if (!Array.isArray(catalog) || catalog.length === 0) return null;
 
   const existingNames = new Set(currentEnchants.map(e => e.name));
-  const hasReallyAlive = existingNames.has("Really Alive");
-  const hasExcess = existingNames.has("Excess");
+  const hasReallyAlive = isPants && existingNames.has("Really Alive");
+  const hasExcess = isPants && existingNames.has("Excess");
 
   const isForbiddenTogether = candidateName =>
-    (candidateName === "Really Alive" && hasExcess) ||
-    (candidateName === "Excess" && hasReallyAlive);
+    isPants &&
+    ((candidateName === "Really Alive" && hasExcess) ||
+      (candidateName === "Excess" && hasReallyAlive));
 
   let pool = [];
   for (let attempt = 0; attempt < 25; attempt++) {
@@ -791,6 +795,58 @@ function rollNextEnchant(currentEnchants) {
   };
 }
 
+/* PANTS */
+function getColorObj(colorId) {
+  return PANTS_COLORS.find(c => c.id === colorId) || PANTS_COLORS[0];
+}
+
+function pickRandomPantsColor() {
+  return PANTS_COLORS[Math.floor(Math.random() * PANTS_COLORS.length)];
+}
+
+function startPantsEnchant() {
+  if (!isLoggedIn()) {
+    openAuthModal();
+    return;
+  }
+
+  const selectedColor = document.getElementById("pantsColorSelect")?.value || "random";
+  const chosenColor = selectedColor === "random" ? pickRandomPantsColor() : getColorObj(selectedColor);
+
+  pantsState.craftedCount += 1;
+  pantsState.awaitingCollectionChoice = false;
+  pantsState.currentPants = {
+    id: `pants_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    colorId: chosenColor.id,
+    tier: 0,
+    enchants: []
+  };
+
+  const statusEl = document.getElementById("pantsCrateStatus");
+  if (statusEl) {
+    statusEl.className = "pants-status-box hit";
+    statusEl.innerHTML = `👖 Připraveny <strong>${escapeHtml(chosenColor.name)}</strong> (Tier 0). Enchantuj je na <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
+  }
+
+  showToast(`Začínáš enchantovat ${chosenColor.name}.`);
+  renderPantsTab();
+}
+
+function resetCurrentPants() {
+  if (!isLoggedIn()) {
+    openAuthModal();
+    return;
+  }
+  pantsState.currentPants = null;
+  pantsState.awaitingCollectionChoice = false;
+  const statusEl = document.getElementById("pantsCrateStatus");
+  if (statusEl) {
+    statusEl.className = "pants-status-box";
+    statusEl.innerHTML = `Klikni na <strong>👖 Enchantnout kalhoty</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
+  }
+  renderPantsTab();
+}
+
 function enchantCurrentPantsStep() {
   if (!isLoggedIn()) {
     openAuthModal();
@@ -798,11 +854,11 @@ function enchantCurrentPantsStep() {
   }
 
   const p = pantsState.currentPants;
-  if (!p || p.tier >= 3) return;
+  if (!p || p.tier >= 3 || pantsState.awaitingCollectionChoice) return;
 
-  const rolled = rollNextEnchant(p.enchants);
+  const rolled = rollNextEnchantFromCatalog(data.enchantCatalog, p.enchants, true);
   if (!rolled) {
-    showToast("V katalogu nejsou dostupné žádné enchanty.");
+    showToast("V katalogu nejsou dostupné žádné enchanty pro kalhoty.");
     return;
   }
 
@@ -810,17 +866,49 @@ function enchantCurrentPantsStep() {
   p.enchants.push(rolled);
 
   if (p.tier === 3) {
-    pantsState.savedPants.unshift({
-      ...cloneData(p),
-      owner: getCurrentActorNick() || "Hráč",
-      createdAt: formatNowCzech()
-    });
-    saveSavedPants();
-    showToast(`✨ Dokončeny Tier 3 ${getColorObj(p.colorId).name}!`);
+    pantsState.awaitingCollectionChoice = true;
+    showToast(`✨ Dokončeny Tier 3 ${getColorObj(p.colorId).name}! Vyber, zda je chceš do sbírky.`);
   } else {
     showToast(`✨ Enchantnuto na Tier ${p.tier} (${rolled.name} ${ROMAN_TIERS[rolled.level]})`);
   }
 
+  renderPantsTab();
+}
+
+function saveCurrentPantsToCollection() {
+  if (!isLoggedIn() || !pantsState.currentPants || pantsState.currentPants.tier < 3) return;
+
+  pantsState.savedPants.unshift({
+    ...cloneData(pantsState.currentPants),
+    owner: getCurrentActorNick() || "Hráč",
+    createdAt: formatNowCzech()
+  });
+  saveSavedPants();
+  pantsState.currentPants = null;
+  pantsState.awaitingCollectionChoice = false;
+
+  const statusEl = document.getElementById("pantsCrateStatus");
+  if (statusEl) {
+    statusEl.className = "pants-status-box hit";
+    statusEl.innerHTML = `💾 Kalhoty byly uloženy do sbírky! Můžeš začít enchantovat další pár.`;
+  }
+
+  showToast("💾 Tier 3 kalhoty uloženy do sbírky.");
+  renderPantsTab();
+}
+
+function discardCurrentPantsFromCollection() {
+  if (!isLoggedIn()) return;
+  pantsState.currentPants = null;
+  pantsState.awaitingCollectionChoice = false;
+
+  const statusEl = document.getElementById("pantsCrateStatus");
+  if (statusEl) {
+    statusEl.className = "pants-status-box";
+    statusEl.innerHTML = `🗑️ Kalhoty nebyly uloženy do sbírky. Klikni na <strong>👖 Enchantnout kalhoty</strong> pro nový kus.`;
+  }
+
+  showToast("Kalhoty nebyly uloženy do sbírky.");
   renderPantsTab();
 }
 
@@ -853,7 +941,7 @@ function removeCustomEnchant(encId) {
 
 function resetEnchantsToDefault() {
   if (!isAdmin()) return;
-  if (!confirm("Obnovit výchozí seznam enchantů?")) return;
+  if (!confirm("Obnovit výchozí seznam enchantů pro kalhoty?")) return;
   data.enchantCatalog = cloneData(DEFAULT_ENCHANT_CATALOG);
   saveData();
   showToast("Výchozí enchanty obnoveny.");
@@ -874,9 +962,8 @@ function renderPantsTab() {
   const statsRow = document.getElementById("pantsStatsRow");
   if (statsRow) {
     statsRow.innerHTML = `
-      <span>Otevřené bedny: <strong>${pantsState.cratesOpened}</strong></span>
-      <span>Padlé panty: <strong>${pantsState.pantsDroppedCount}</strong></span>
-      <span>Dokončené T3: <strong>${pantsState.savedPants.length}</strong></span>
+      <span>Začaté kalhoty: <strong>${pantsState.craftedCount}</strong></span>
+      <span>Ve sbírce T3: <strong>${pantsState.savedPants.length}</strong></span>
     `;
   }
 
@@ -886,15 +973,15 @@ function renderPantsTab() {
     if (!p) {
       workbench.innerHTML = `
         <div class="pants-item-card">
-          <div class="player-name">Čeká na drop pantů z bedny</div>
+          <div class="player-name">Žádné rozpracované kalhoty</div>
           <p class="muted-text mt-6">
-            Jakmile ti z bedny padnou náhodné panty (<strong>Red</strong>, <strong>Green</strong>, <strong>Blue</strong> nebo <strong>Yellow</strong>), můžeš je zde postupně enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.
+            Klikni vlevo na <strong>👖 Enchantnout kalhoty</strong> a postupně je enchantuj přes <strong>Tier 1 → Tier 2 → Tier 3</strong>. Na Tier 3 si vybereš, zda je chceš do sbírky.
           </p>
         </div>
       `;
     } else {
       const col = getColorObj(p.colorId);
-      const tierLabel = p.tier === 0 ? "Čisté panty (Tier 0)" : `Tier ${p.tier} Panty`;
+      const tierLabel = p.tier === 0 ? "Čisté kalhoty (Tier 0)" : `Tier ${p.tier} Kalhoty`;
       const enchantsHtml = p.enchants.length
         ? p.enchants.map(e => `
             <div class="enchant-line border-${escapeHtml(e.rarity)}">
@@ -906,9 +993,18 @@ function renderPantsTab() {
           `).join("")
         : `<p class="muted-text mt-10">Zatím žádné enchanty. Klikni pro enchantnutí na <strong>Tier 1</strong>.</p>`;
 
-      const actionBtnHtml = p.tier < 3
-        ? `<button type="button" class="btn btn-green" id="enchantStepBtn">✨ Enchantnout na Tier ${p.tier + 1}</button>`
-        : `<div class="completion-box mt-12 mb-0"><span>Stav itemu</span><strong>✅ HOTOVO • TIER 3 PANTY</strong></div>`;
+      const actionAreaHtml =
+        p.tier < 3
+          ? `<div class="actions-row"><button type="button" class="btn btn-green" id="enchantPantsStepBtn">✨ Enchantnout na Tier ${p.tier + 1}</button></div>`
+          : `
+            <div class="collect-prompt-box">
+              <div class="collect-prompt-title">🏅 Dosáhl jsi Tier 3! Chceš tyto kalhoty uložit do sbírky?</div>
+              <div class="actions-row mt-10">
+                <button type="button" class="btn btn-green" id="savePantsToCollectionBtn">💾 Uložit do sbírky</button>
+                <button type="button" class="btn btn-red" id="discardPantsFromCollectionBtn">🗑️ Neukládat do sbírky</button>
+              </div>
+            </div>
+          `;
 
       workbench.innerHTML = `
         <div class="pants-item-card ${col.cardClass}">
@@ -918,13 +1014,16 @@ function renderPantsTab() {
               <strong class="player-name">${escapeHtml(col.name)}</strong>
               <span class="player-sub">• ${escapeHtml(tierLabel)}</span>
             </div>
-            <span class="obj-badge">${escapeHtml(p.fromChest || "Bedna")}</span>
+            <span class="obj-badge">Tier ${p.tier}/3</span>
           </div>
           ${enchantsHtml}
-          <div class="actions-row">${actionBtnHtml}</div>
+          ${actionAreaHtml}
         </div>
       `;
-      document.getElementById("enchantStepBtn")?.addEventListener("click", enchantCurrentPantsStep);
+
+      document.getElementById("enchantPantsStepBtn")?.addEventListener("click", enchantCurrentPantsStep);
+      document.getElementById("savePantsToCollectionBtn")?.addEventListener("click", saveCurrentPantsToCollection);
+      document.getElementById("discardPantsFromCollectionBtn")?.addEventListener("click", discardCurrentPantsFromCollection);
     }
   }
 
@@ -959,7 +1058,7 @@ function renderPantsTab() {
   const savedGrid = document.getElementById("savedPantsGrid");
   if (savedGrid) {
     if (pantsState.savedPants.length === 0) {
-      savedGrid.innerHTML = `<p class="muted-text">Zatím nemáš dokončené žádné Tier 3 panty.</p>`;
+      savedGrid.innerHTML = `<p class="muted-text">Zatím nemáš ve sbírce žádné uložené Tier 3 panty.</p>`;
     } else {
       savedGrid.innerHTML = pantsState.savedPants.map(item => {
         const col = getColorObj(item.colorId);
@@ -984,6 +1083,283 @@ function renderPantsTab() {
           </div>
         `;
       }).join("");
+    }
+  }
+}
+
+/* SWORDS */
+function startSwordEnchant() {
+  if (!isLoggedIn()) {
+    openAuthModal();
+    return;
+  }
+
+  swordsState.craftedCount += 1;
+  swordsState.awaitingCollectionChoice = false;
+  swordsState.currentSword = {
+    id: `sword_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: "Pit Sword",
+    tier: 0,
+    enchants: []
+  };
+
+  const statusEl = document.getElementById("swordStartStatus");
+  if (statusEl) {
+    statusEl.className = "pants-status-box hit";
+    statusEl.innerHTML = `⚔️ Připraven <strong>Pit Sword</strong> (Tier 0). Enchantuj ho na <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
+  }
+
+  showToast("Začínáš enchantovat Pit Sword.");
+  renderSwordsTab();
+}
+
+function resetCurrentSword() {
+  if (!isLoggedIn()) {
+    openAuthModal();
+    return;
+  }
+  swordsState.currentSword = null;
+  swordsState.awaitingCollectionChoice = false;
+
+  const statusEl = document.getElementById("swordStartStatus");
+  if (statusEl) {
+    statusEl.className = "pants-status-box";
+    statusEl.innerHTML = `Klikni na <strong>⚔️ Enchantnout meč</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.`;
+  }
+
+  renderSwordsTab();
+}
+
+function enchantCurrentSwordStep() {
+  if (!isLoggedIn()) {
+    openAuthModal();
+    return;
+  }
+
+  const s = swordsState.currentSword;
+  if (!s || s.tier >= 3 || swordsState.awaitingCollectionChoice) return;
+
+  const rolled = rollNextEnchantFromCatalog(data.swordEnchantCatalog, s.enchants, false);
+  if (!rolled) {
+    showToast("V katalogu nejsou dostupné žádné enchanty pro meče.");
+    return;
+  }
+
+  s.tier += 1;
+  s.enchants.push(rolled);
+
+  if (s.tier === 3) {
+    swordsState.awaitingCollectionChoice = true;
+    showToast(`✨ Dokončen Tier 3 meč! Vyber, zda ho chceš do sbírky.`);
+  } else {
+    showToast(`✨ Enchantnuto na Tier ${s.tier} (${rolled.name} ${ROMAN_TIERS[rolled.level]})`);
+  }
+
+  renderSwordsTab();
+}
+
+function saveCurrentSwordToCollection() {
+  if (!isLoggedIn() || !swordsState.currentSword || swordsState.currentSword.tier < 3) return;
+
+  swordsState.savedSwords.unshift({
+    ...cloneData(swordsState.currentSword),
+    owner: getCurrentActorNick() || "Hráč",
+    createdAt: formatNowCzech()
+  });
+  saveSavedSwords();
+  swordsState.currentSword = null;
+  swordsState.awaitingCollectionChoice = false;
+
+  const statusEl = document.getElementById("swordStartStatus");
+  if (statusEl) {
+    statusEl.className = "pants-status-box hit";
+    statusEl.innerHTML = `💾 Meč byl uložen do sbírky! Můžeš začít enchantovat další meč.`;
+  }
+
+  showToast("💾 Tier 3 meč uložen do sbírky.");
+  renderSwordsTab();
+}
+
+function discardCurrentSwordFromCollection() {
+  if (!isLoggedIn()) return;
+  swordsState.currentSword = null;
+  swordsState.awaitingCollectionChoice = false;
+
+  const statusEl = document.getElementById("swordStartStatus");
+  if (statusEl) {
+    statusEl.className = "pants-status-box";
+    statusEl.innerHTML = `🗑️ Meč nebyl uložen do sbírky. Klikni na <strong>⚔️ Enchantnout meč</strong> pro nový meč.`;
+  }
+
+  showToast("Meč nebyl uložen do sbírky.");
+  renderSwordsTab();
+}
+
+function addCustomSwordEnchant() {
+  if (!isAdmin()) return;
+  const name = document.getElementById("newSwordEnchantName")?.value.trim() || "";
+  const rarity = document.getElementById("newSwordEnchantRarity")?.value || "common";
+  if (!name) {
+    showToast("Vyplň název sword enchantu.");
+    return;
+  }
+
+  data.swordEnchantCatalog.push({
+    id: `sw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    rarity: ["common", "rare", "epic"].includes(rarity) ? rarity : "common"
+  });
+
+  document.getElementById("newSwordEnchantName").value = "";
+  saveData();
+  showToast(`Sword enchant "${name}" přidán.`);
+}
+
+function removeCustomSwordEnchant(encId) {
+  if (!isAdmin()) return;
+  data.swordEnchantCatalog = (data.swordEnchantCatalog || []).filter(e => e.id !== encId);
+  saveData();
+  showToast("Sword enchant odebrán.");
+}
+
+function resetSwordEnchantsToDefault() {
+  if (!isAdmin()) return;
+  if (!confirm("Obnovit výchozí seznam enchantů pro meče?")) return;
+  data.swordEnchantCatalog = cloneData(DEFAULT_SWORD_ENCHANT_CATALOG);
+  saveData();
+  showToast("Výchozí sword enchanty obnoveny.");
+}
+
+function clearSavedSwords() {
+  if (!isLoggedIn()) return;
+  swordsState.savedSwords = [];
+  saveSavedSwords();
+  showToast("Sbírka Tier 3 mečů vymazána.");
+  renderSwordsTab();
+}
+
+function renderSwordsTab() {
+  applySwordsAuthGuard();
+  if (!isLoggedIn()) return;
+
+  const statsRow = document.getElementById("swordsStatsRow");
+  if (statsRow) {
+    statsRow.innerHTML = `
+      <span>Začaté meče: <strong>${swordsState.craftedCount}</strong></span>
+      <span>Ve sbírce T3: <strong>${swordsState.savedSwords.length}</strong></span>
+    `;
+  }
+
+  const workbench = document.getElementById("activeSwordWorkbench");
+  if (workbench) {
+    const s = swordsState.currentSword;
+    if (!s) {
+      workbench.innerHTML = `
+        <div class="pants-item-card">
+          <div class="player-name">Žádný rozpracovaný meč</div>
+          <p class="muted-text mt-6">
+            Klikni vlevo na <strong>⚔️ Enchantnout meč</strong> a postupně ho enchantuj přes <strong>Tier 1 → Tier 2 → Tier 3</strong>. Na Tier 3 si vybereš, zda ho chceš do sbírky.
+          </p>
+        </div>
+      `;
+    } else {
+      const tierLabel = s.tier === 0 ? "Čistý meč (Tier 0)" : `Tier ${s.tier} Meč`;
+      const enchantsHtml = s.enchants.length
+        ? s.enchants.map(e => `
+            <div class="enchant-line border-${escapeHtml(e.rarity)}">
+              <div class="enchant-line-top">
+                <strong class="enchant-name-${escapeHtml(e.rarity)}">${escapeHtml(e.name)} ${ROMAN_TIERS[e.level] || ""}</strong>
+                <span class="rarity-pill rarity-${escapeHtml(e.rarity)}">${escapeHtml(e.rarity)}</span>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="muted-text mt-10">Zatím žádné enchanty. Klikni pro enchantnutí na <strong>Tier 1</strong>.</p>`;
+
+      const actionAreaHtml =
+        s.tier < 3
+          ? `<div class="actions-row"><button type="button" class="btn btn-green" id="enchantSwordStepBtn">✨ Enchantnout na Tier ${s.tier + 1}</button></div>`
+          : `
+            <div class="collect-prompt-box">
+              <div class="collect-prompt-title">🏅 Dosáhl jsi Tier 3! Chceš tento meč uložit do sbírky?</div>
+              <div class="actions-row mt-10">
+                <button type="button" class="btn btn-green" id="saveSwordToCollectionBtn">💾 Uložit do sbírky</button>
+                <button type="button" class="btn btn-red" id="discardSwordFromCollectionBtn">🗑️ Neukládat do sbírky</button>
+              </div>
+            </div>
+          `;
+
+      workbench.innerHTML = `
+        <div class="pants-item-card color-sword">
+          <div class="card-header-row">
+            <div>
+              <strong class="player-name">⚔️ ${escapeHtml(s.name || "Pit Sword")}</strong>
+              <span class="player-sub">• ${escapeHtml(tierLabel)}</span>
+            </div>
+            <span class="obj-badge">Tier ${s.tier}/3</span>
+          </div>
+          ${enchantsHtml}
+          ${actionAreaHtml}
+        </div>
+      `;
+
+      document.getElementById("enchantSwordStepBtn")?.addEventListener("click", enchantCurrentSwordStep);
+      document.getElementById("saveSwordToCollectionBtn")?.addEventListener("click", saveCurrentSwordToCollection);
+      document.getElementById("discardSwordFromCollectionBtn")?.addEventListener("click", discardCurrentSwordFromCollection);
+    }
+  }
+
+  const catalogGrid = document.getElementById("swordEnchantCatalogGrid");
+  if (catalogGrid) {
+    const catalog = data.swordEnchantCatalog || [];
+    const byRarity = [
+      { key: "common", title: "⚪ Common Enchanty (Šedá)", items: catalog.filter(e => e.rarity === "common") },
+      { key: "rare", title: "🔵 Rare Enchanty (Modrá)", items: catalog.filter(e => e.rarity === "rare") },
+      { key: "epic", title: "🟣 Epic Enchanty (Fialová)", items: catalog.filter(e => e.rarity === "epic") }
+    ];
+
+    catalogGrid.innerHTML = byRarity.map(group => `
+      <div class="pants-item-card">
+        <h3>${escapeHtml(group.title)}</h3>
+        ${group.items.length === 0 ? `<p class="muted-text">Žádné enchanty v této kategorii.</p>` : ""}
+        ${group.items.map(it => `
+          <div class="enchant-line border-${escapeHtml(it.rarity)}">
+            <div class="enchant-line-top">
+              <strong class="enchant-name-${escapeHtml(it.rarity)}">${escapeHtml(it.name)}</strong>
+              <div class="admin-inputs mt-0">
+                <span class="muted-text">Tier I–III</span>
+                ${isAdmin() ? `<button type="button" class="btn btn-red btn-sm" data-del-sword-enchant="${escapeHtml(it.id)}">✕</button>` : ""}
+              </div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `).join("");
+  }
+
+  const savedGrid = document.getElementById("savedSwordsGrid");
+  if (savedGrid) {
+    if (swordsState.savedSwords.length === 0) {
+      savedGrid.innerHTML = `<p class="muted-text">Zatím nemáš ve sbírce žádné uložené Tier 3 meče.</p>`;
+    } else {
+      savedGrid.innerHTML = swordsState.savedSwords.map(item => `
+        <div class="pants-item-card color-sword">
+          <div class="card-header-row mb-6">
+            <div>
+              <strong>⚔️ ${escapeHtml(item.name || "Pit Sword")} • Tier 3</strong>
+            </div>
+            <span class="obj-badge reward">${escapeHtml(item.owner || "Hráč")}</span>
+          </div>
+          <div class="player-sub mt-0 mb-8">${escapeHtml(item.createdAt || "")}</div>
+          ${(item.enchants || []).map(e => `
+            <div class="enchant-line border-${escapeHtml(e.rarity)}">
+              <div class="enchant-line-top">
+                <strong class="enchant-name-${escapeHtml(e.rarity)}">${escapeHtml(e.name)} ${ROMAN_TIERS[e.level] || ""}</strong>
+                <span class="rarity-pill rarity-${escapeHtml(e.rarity)}">${escapeHtml(e.rarity)}</span>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
     }
   }
 }
@@ -2506,6 +2882,12 @@ function bindStaticEvents() {
       return;
     }
 
+    const delSwordEnchantBtn = e.target.closest("[data-del-sword-enchant]");
+    if (delSwordEnchantBtn) {
+      removeCustomSwordEnchant(delSwordEnchantBtn.dataset.delSwordEnchant);
+      return;
+    }
+
     const saveObjBtn = e.target.closest("[data-save-obj]");
     if (saveObjBtn) {
       applyObjectiveFormToData(saveObjBtn.dataset.saveObj, true);
@@ -2576,11 +2958,17 @@ function bindStaticEvents() {
   document.getElementById("rankFilterSelect")?.addEventListener("change", renderRoster);
   document.getElementById("sortSelect")?.addEventListener("change", renderRoster);
 
-  document.getElementById("openPantsCrateBtn")?.addEventListener("click", openPantsCrate);
+  document.getElementById("startPantsEnchantBtn")?.addEventListener("click", startPantsEnchant);
   document.getElementById("resetCurrentPantsBtn")?.addEventListener("click", resetCurrentPants);
   document.getElementById("addCustomEnchantBtn")?.addEventListener("click", addCustomEnchant);
   document.getElementById("resetEnchantsBtn")?.addEventListener("click", resetEnchantsToDefault);
   document.getElementById("clearSavedPantsBtn")?.addEventListener("click", clearSavedPants);
+
+  document.getElementById("startSwordEnchantBtn")?.addEventListener("click", startSwordEnchant);
+  document.getElementById("resetCurrentSwordBtn")?.addEventListener("click", resetCurrentSword);
+  document.getElementById("addCustomSwordEnchantBtn")?.addEventListener("click", addCustomSwordEnchant);
+  document.getElementById("resetSwordEnchantsBtn")?.addEventListener("click", resetSwordEnchantsToDefault);
+  document.getElementById("clearSavedSwordsBtn")?.addEventListener("click", clearSavedSwords);
 
   document.getElementById("addAnnouncementBtn")?.addEventListener("click", addAnnouncement);
   document.getElementById("addPollBtn")?.addEventListener("click", addPoll);
@@ -2604,6 +2992,7 @@ function renderAll(options = {}) {
   renderPodium();
   renderRoster();
   renderPantsTab();
+  renderSwordsTab();
   renderAnnouncements();
   renderPolls();
   if (!options.skipAdmin) renderAdmin();
