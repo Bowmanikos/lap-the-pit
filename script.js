@@ -917,6 +917,12 @@ function applyObjectiveUpdatesToState(targetData, objectiveUpdatesObj) {
       objChanged = true;
     }
 
+    const cleanUnit = String(entry.unitHint || entry.unit || "").trim();
+    if (cleanUnit && obj.unit !== cleanUnit) {
+      obj.unit = cleanUnit;
+      objChanged = true;
+    }
+
     const parsedTier = parseCleanNonNegativeInt(entry.activeTier);
     if (parsedTier !== null) {
       const clampedTier = Math.min(10, Math.max(0, parsedTier));
