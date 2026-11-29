@@ -333,10 +333,14 @@ function normalizeObjective(obj, idx = 0) {
         ? Math.max(0, Number(rawDoneCandidate))
         : null;
 
+  const fallbackTitle = idx === 0 ? "VÁNOČNÍ STREAK & KILLS" : idx === 1 ? "ZIMNÍ QUESTY & EVENTY" : `Objective ${idx + 1}`;
+  const rawTitle = String(safeObj.title || "").trim();
+  const cleanTitle = !rawTitle || rawTitle.toUpperCase() === "ČEKÁNÍ" ? fallbackTitle : rawTitle;
+
   return {
     ...safeObj,
     id: String(safeObj.id || `obj_${idx}`),
-    title: String(safeObj.title || `Objective ${idx + 1}`),
+    title: cleanTitle,
     unit: String(safeObj.unit || "bodů"),
     tiers,
     activeTier,
@@ -1927,7 +1931,7 @@ function renderPodium() {
             <div class="player-name">${escapeHtml(p.nick)} ${isMe ? "• Ty" : ""}</div>
             <div class="player-sub">
               <span class="rank-pill ${getRankCssClass(safeRank)}">${escapeHtml(safeRank)}</span>
-              Prestige ${p.prestige}
+              <span>Prestige ${p.prestige}</span>
             </div>
           </div>
         </div>
@@ -1944,7 +1948,8 @@ function renderPodium() {
 function renderRoster() {
   renderSortSelect();
   const rosterGrid = document.getElementById("rosterGrid");
-  if (!rosterGrid) return;
+  const playersFullGrid = document.getElementById("playersFullGrid");
+  if (!rosterGrid && !playersFullGrid) return;
 
   const search = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
   const rankFilter = document.getElementById("rankFilterSelect")?.value || "all";
@@ -1979,11 +1984,13 @@ function renderRoster() {
   }
 
   if (list.length === 0) {
-    rosterGrid.innerHTML = `<p class="muted-text">Žádný hráč neodpovídá filtru.</p>`;
+    const emptyMsg = `<p class="muted-text">Žádný hráč neodpovídá filtru.</p>`;
+    if (rosterGrid) rosterGrid.innerHTML = emptyMsg;
+    if (playersFullGrid) playersFullGrid.innerHTML = emptyMsg;
     return;
   }
 
-  rosterGrid.innerHTML = list.map(p => {
+  const cardsHtml = list.map(p => {
     const isMe = activeNick && p.nick.toLowerCase() === activeNick;
     const safeRank = normalizeRankName(p.rank, p.nick);
     const comments = Array.isArray(p.comments) ? p.comments : [];
@@ -2010,7 +2017,7 @@ function renderRoster() {
               <div class="player-name">${escapeHtml(p.nick)} ${isMe ? "• Ty" : ""}</div>
               <div class="player-sub">
                 <span class="rank-pill ${getRankCssClass(safeRank)}">${escapeHtml(safeRank)}</span>
-                Prestige ${p.prestige}
+                <span>Prestige ${p.prestige}</span>
               </div>
             </div>
           </div>
@@ -2022,6 +2029,9 @@ function renderRoster() {
       </div>
     `;
   }).join("");
+
+  if (rosterGrid) rosterGrid.innerHTML = cardsHtml;
+  if (playersFullGrid) playersFullGrid.innerHTML = cardsHtml;
 }
 
 /* ANNOUNCEMENTS */
@@ -2769,7 +2779,7 @@ function closeWeek() {
   });
   data.objectives.forEach(obj => {
     obj.activeTier = 0;
-    obj.currentDone = null;
+    obj.currentDone = 0;
     obj.rewardCompleted = false;
   });
   data.totalChestOverride = null;
