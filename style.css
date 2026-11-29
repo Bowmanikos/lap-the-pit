@@ -1038,6 +1038,69 @@ textarea {
   font-size: 0.9rem;
 }
 
+.sword-enchant-banner {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: rgba(168, 85, 247, 0.12);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f3e8ff;
+  word-break: break-word;
+}
+
+.rarity-odds-card {
+  margin-top: 16px;
+}
+
+.rarity-odds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.rarity-odds-box {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.rarity-odds-box.common { border-color: rgba(156, 163, 175, 0.45); }
+.rarity-odds-box.rare { border-color: rgba(59, 130, 246, 0.5); }
+.rarity-odds-box.epic { border-color: rgba(168, 85, 247, 0.55); }
+
+.rarity-odds-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.rarity-odds-pct {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.rarity-odds-box input[type="number"] {
+  width: 100%;
+}
+
+.rarity-odds-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
 .catalog-grid,
 .saved-items-grid {
   display: grid;
