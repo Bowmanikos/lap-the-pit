@@ -41,6 +41,7 @@
         <button type="button" class="nav-tab" data-tab="players">👥 Seznam hráčů</button>
         <button type="button" class="nav-tab" data-tab="objectives">🎯 Objectives</button>
         <button type="button" class="nav-tab" data-tab="pants">👖 Pants</button>
+        <button type="button" class="nav-tab" data-tab="swords">⚔️ Swords</button>
         <button type="button" class="nav-tab" data-tab="announcements">📢 Oznámení</button>
         <button type="button" class="nav-tab" data-tab="polls">🗳️ Ankety</button>
         <button type="button" class="nav-tab" data-tab="history">📜 Historie týdnů</button>
@@ -135,14 +136,14 @@
       <div class="section-head">
         <div>
           <h2>👖 Pit Pants &amp; Enchant Workbench</h2>
-          <p class="muted-text mt-2">Otevírání beden T8–T10 a enchantování padlých kalhot až na Tier 3</p>
+          <p class="muted-text mt-2">Enchantování kalhot až na Tier 3 a volba uložení do sbírky</p>
         </div>
         <div class="pants-stats-row" id="pantsStatsRow"></div>
       </div>
 
       <div id="pantsAuthGate" class="card">
         <h3>🔐 Přihlášení vyžadováno</h3>
-        <p class="muted-text">Pro otevírání beden a enchantování kalhot se přihlas svým účtem.</p>
+        <p class="muted-text">Pro enchantování kalhot se přihlas svým účtem.</p>
         <div class="actions-row">
           <button type="button" class="btn btn-green" data-open-auth="true">Přihlásit se</button>
         </div>
@@ -151,32 +152,34 @@
       <div id="pantsAuthenticatedContent" class="hidden">
         <div class="two-col-grid">
           <div class="card">
-            <h3>🎁 Otevřít bednu na Pants</h3>
+            <h3>👖 Začít enchantovat kalhoty</h3>
             <div class="field">
-              <label for="pantsChestTier">Tier bedny</label>
-              <select id="pantsChestTier">
-                <option value="8">Tier 8 Bedna (6 % šance)</option>
-                <option value="9">Tier 9 Bedna (8 % šance)</option>
-                <option value="10" selected>Tier 10 Bedna (10 % šance)</option>
+              <label for="pantsColorSelect">Barva kalhot</label>
+              <select id="pantsColorSelect">
+                <option value="random">Náhodná barva</option>
+                <option value="red">Red Pants</option>
+                <option value="green">Green Pants</option>
+                <option value="blue">Blue Pants</option>
+                <option value="yellow">Yellow Pants</option>
               </select>
             </div>
             <div id="pantsCrateStatus" class="pants-status-box">
-              Vyber <strong>Tier 8</strong>, <strong>Tier 9</strong> nebo <strong>Tier 10</strong> bednu a klikni na <strong>🎁 Vyzvednout bednu</strong>.
+              Klikni na <strong>👖 Enchantnout kalhoty</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.
             </div>
             <div class="actions-row">
-              <button type="button" class="btn btn-green" id="openPantsCrateBtn">🎁 Vyzvednout bednu</button>
-              <button type="button" class="btn btn-dark" id="resetCurrentPantsBtn">Vymazat rozpracované</button>
+              <button type="button" class="btn btn-green" id="startPantsEnchantBtn">👖 Enchantnout kalhoty</button>
+              <button type="button" class="btn btn-dark" id="resetCurrentPantsBtn">Zrušit rozpracované</button>
             </div>
           </div>
 
           <div class="card">
-            <h3>✨ Enchantovací stůl</h3>
+            <h3>✨ Enchantovací stůl (Pants)</h3>
             <div id="activePantsWorkbench"></div>
           </div>
         </div>
 
         <div id="adminEnchantCreatorCard" class="card mt-16 hidden">
-          <h3>🛠️ Správa katalogu enchantů (Admin)</h3>
+          <h3>🛠️ Správa katalogu enchantů pro Pants (Admin)</h3>
           <div class="form-grid">
             <div class="field">
               <label for="newEnchantName">Název enchantu</label>
@@ -198,13 +201,13 @@
         </div>
 
         <div class="card mt-16">
-          <h3>📚 Katalog enchantů</h3>
+          <h3>📚 Katalog enchantů (Pants)</h3>
           <div id="enchantCatalogGrid" class="pants-catalog-grid"></div>
         </div>
 
         <div class="card mt-16">
           <div class="card-header-row mb-10">
-            <h3>🏅 Dokončené Tier 3 Pants</h3>
+            <h3>🏅 Sbírka Tier 3 Pants</h3>
             <button type="button" class="btn btn-red btn-sm" id="clearSavedPantsBtn">Vymazat sbírku</button>
           </div>
           <div id="savedPantsGrid" class="pants-saved-grid"></div>
@@ -212,7 +215,81 @@
       </div>
     </section>
 
-    <!-- ZÁLOŽKA 5: OZNÁMENÍ -->
+    <!-- ZÁLOŽKA 5: SWORDS -->
+    <section id="tab-swords" class="tab-content">
+      <div class="section-head">
+        <div>
+          <h2>⚔️ Pit Swords &amp; Enchant Workbench</h2>
+          <p class="muted-text mt-2">Enchantování mečů až na Tier 3 a volba uložení do sbírky</p>
+        </div>
+        <div class="pants-stats-row" id="swordsStatsRow"></div>
+      </div>
+
+      <div id="swordsAuthGate" class="card">
+        <h3>🔐 Přihlášení vyžadováno</h3>
+        <p class="muted-text">Pro enchantování mečů se přihlas svým účtem.</p>
+        <div class="actions-row">
+          <button type="button" class="btn btn-green" data-open-auth="true">Přihlásit se</button>
+        </div>
+      </div>
+
+      <div id="swordsAuthenticatedContent" class="hidden">
+        <div class="two-col-grid">
+          <div class="card">
+            <h3>⚔️ Začít enchantovat meč</h3>
+            <div id="swordStartStatus" class="pants-status-box">
+              Klikni na <strong>⚔️ Enchantnout meč</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn btn-green" id="startSwordEnchantBtn">⚔️ Enchantnout meč</button>
+              <button type="button" class="btn btn-dark" id="resetCurrentSwordBtn">Zrušit rozpracovaný</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>✨ Enchantovací stůl (Swords)</h3>
+            <div id="activeSwordWorkbench"></div>
+          </div>
+        </div>
+
+        <div id="adminSwordEnchantCreatorCard" class="card mt-16 hidden">
+          <h3>🛠️ Správa katalogu enchantů pro Swords (Admin)</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="newSwordEnchantName">Název sword enchantu</label>
+              <input type="text" id="newSwordEnchantName" placeholder="Např. Combo: Damage" />
+            </div>
+            <div class="field">
+              <label for="newSwordEnchantRarity">Vzácnost</label>
+              <select id="newSwordEnchantRarity">
+                <option value="common">Common (Šedá)</option>
+                <option value="rare">Rare (Modrá)</option>
+                <option value="epic">Epic (Fialová)</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn btn-green" id="addCustomSwordEnchantBtn">+ Přidat sword enchant</button>
+            <button type="button" class="btn btn-dark" id="resetSwordEnchantsBtn">Obnovit výchozí</button>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <h3>📚 Katalog enchantů (Swords)</h3>
+          <div id="swordEnchantCatalogGrid" class="pants-catalog-grid"></div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-header-row mb-10">
+            <h3>🏅 Sbírka Tier 3 Swords</h3>
+            <button type="button" class="btn btn-red btn-sm" id="clearSavedSwordsBtn">Vymazat sbírku</button>
+          </div>
+          <div id="savedSwordsGrid" class="pants-saved-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZÁLOŽKA 6: OZNÁMENÍ -->
     <section id="tab-announcements" class="tab-content">
       <div class="section-head">
         <div>
@@ -264,7 +341,7 @@
       <div id="announcementsList" class="stack-list mt-16"></div>
     </section>
 
-    <!-- ZÁLOŽKA 6: ANKETY -->
+    <!-- ZÁLOŽKA 7: ANKETY -->
     <section id="tab-polls" class="tab-content">
       <div class="section-head">
         <div>
@@ -308,7 +385,7 @@
       <div id="pollsList" class="stack-list mt-16"></div>
     </section>
 
-    <!-- ZÁLOŽKA 7: HISTORIE -->
+    <!-- ZÁLOŽKA 8: HISTORIE -->
     <section id="tab-history" class="tab-content">
       <div class="section-head">
         <div>
@@ -319,7 +396,7 @@
       <div id="historyList" class="stack-list"></div>
     </section>
 
-    <!-- ZÁLOŽKA 8: SPRÁVA (ADMIN) -->
+    <!-- ZÁLOŽKA 9: SPRÁVA (ADMIN) -->
     <section id="tab-admin" class="tab-content" data-admin-only="true">
       <div class="section-head">
         <div>
