@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LAP The Pit • Vánoční Hub</title>
+  <title>LAP The Pit • Vánoční EDICE</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,8 +14,8 @@
       <div class="brand">
         <div class="brand-badge">🎄</div>
         <div>
-          <div class="brand-title">LAP The Pit • Vánoční Hub</div>
-          <div class="brand-sub" id="weekSubtitle">Týden #1 • Vánoční LAP The Pit • mc.survival-games.cz • Společné objectives a odměny guildy</div>
+          <div class="brand-title">LAP The Pit • Vánoční EDICE</div>
+          <div class="brand-sub" id="weekSubtitle">Týden #1 • Vánoční EDICE LAP The Pit • mc.survival-games.cz • Společné objectives a odměny guildy</div>
         </div>
       </div>
 
@@ -50,7 +50,7 @@
     <section id="tab-overview" class="tab-content active">
       <div class="section-head">
         <div>
-          <h2>🎄 Vánoční přehled guildy</h2>
+          <h2>🎄 Vánoční EDICE — přehled guildy</h2>
           <p class="section-sub">Společné cíle, aktuální bedna, top hráči a rychlý přehled</p>
         </div>
         <span class="last-updated-pill" id="overviewLastUpdated">🕒 Poslední aktualizace: —</span>
@@ -264,7 +264,10 @@
         </div>
 
         <h3 class="section-subheading">📚 Katalog enchantů pro Pants</h3>
-        <div id="enchantCatalogGrid" class="pants-grid"></div>
+        <div id="enchantCatalogGrid" class="pants-grid mb-24"></div>
+
+        <h3 class="section-subheading">🏆 Společná sbírka Tier 3 kalhot (všichni členové)</h3>
+        <div id="sharedPantsCollectionGrid" class="pants-grid"></div>
       </div>
     </section>
 
@@ -324,7 +327,10 @@
         </div>
 
         <h3 class="section-subheading">📚 Katalog enchantů pro Swords</h3>
-        <div id="swordEnchantCatalogGrid" class="pants-grid"></div>
+        <div id="swordEnchantCatalogGrid" class="pants-grid mb-24"></div>
+
+        <h3 class="section-subheading">🏆 Společná sbírka Tier 3 mečů (všichni členové)</h3>
+        <div id="sharedSwordsCollectionGrid" class="pants-grid"></div>
       </div>
     </section>
 
@@ -487,14 +493,4 @@
             <div class="player-sub" id="playerModalMeta">Rank • Prestige</div>
           </div>
         </div>
-        <button type="button" class="modal-close" id="closePlayerModalBtn" aria-label="Zavřít">✕</button>
-      </div>
-      <div id="playerModalBody"></div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script src="script.js"></script>
-</body>
-</html>
+        <button type="button" class="modal-close" id="closePlayerModalBtn" aria-label="Zavřít">✕
