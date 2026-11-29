@@ -2,6 +2,7 @@ const FIREBASE_DB_URL = "https://lap-web-22840-default-rtdb.firebaseio.com";
 const FIREBASE_PATH = "/lap_pit_guild.json";
 const FIREBASE_HOVER_UPDATES_PATH = "/lap_pit_guild/hover_updates.json";
 const FIREBASE_OBJECTIVE_UPDATES_PATH = "/lap_pit_guild/objective_updates.json";
+const MAX_ACTIVE_OBJECTIVES = 2;
 
 const ACCOUNTS = [
   { username: "bowman", mcNick: "Bowmanik", password: "bowman999", role: "admin" },
@@ -118,6 +119,18 @@ function formatTimestampCzech(timestampMs) {
     hour: "2-digit",
     minute: "2-digit"
   });
+}
+
+function inferUnitFromTitle(titleText, fallbackUnit = "bodů") {
+  const lower = String(titleText || "").toLowerCase();
+  if (lower.includes("assassin") || lower.includes("kill")) return "kills";
+  if (lower.includes("event")) return "eventů";
+  if (lower.includes("streak")) return "streaků";
+  if (lower.includes("assist")) return "assistů";
+  if (lower.includes("quest")) return "questů";
+  if (lower.includes("gold")) return "gold";
+  if (lower.includes("xp")) return "XP";
+  return String(fallbackUnit || "bodů").trim() || "bodů";
 }
 
 function getAllowedGuildNickMap(players = []) {
@@ -426,21 +439,21 @@ function createInitialPlayers() {
 function createInitialObjectives() {
   return [
     {
-      id: "obj_xmas_1",
-      title: "VÁNOČNÍ STREAK & KILLS",
-      unit: "bodů",
+      id: "obj_0",
+      title: "ASSASSIN MASTER",
+      unit: "kills",
       tiers: [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000],
-      activeTier: 1,
-      currentDone: 620,
+      activeTier: 0,
+      currentDone: 0,
       rewardCompleted: false
     },
     {
-      id: "obj_xmas_2",
-      title: "ZIMNÍ QUESTY & EVENTY",
-      unit: "bodů",
+      id: "obj_1",
+      title: "EVENT MASTER",
+      unit: "eventů",
       tiers: [500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500],
-      activeTier: 2,
-      currentDone: 375,
+      activeTier: 0,
+      currentDone: 0,
       rewardCompleted: false
     }
   ];
@@ -583,15 +596,16 @@ function normalizeObjective(obj, idx = 0) {
         ? Math.max(0, Number(rawDoneCandidate))
         : null;
 
-  const fallbackTitle = idx === 0 ? "VÁNOČNÍ STREAK & KILLS" : idx === 1 ? "ZIMNÍ QUESTY & EVENTY" : `Objective ${idx + 1}`;
+  const fallbackTitle = idx === 0 ? "ASSASSIN MASTER" : "EVENT MASTER";
   const rawTitle = String(safeObj.title || "").trim();
   const cleanTitle = !rawTitle || rawTitle.toUpperCase() === "ČEKÁNÍ" ? fallbackTitle : rawTitle;
+  const cleanUnit = inferUnitFromTitle(cleanTitle, safeObj.unit || "bodů");
 
   return {
     ...safeObj,
-    id: String(safeObj.id || `obj_${idx}`),
+    id: `obj_${idx}`,
     title: cleanTitle,
-    unit: String(safeObj.unit || "bodů"),
+    unit: cleanUnit,
     tiers,
     activeTier,
     currentDone,
@@ -702,7 +716,13 @@ function hydrateData(parsed) {
     });
   }
 
-  const rawObjectives = toArray(src.objectives);
+  const rawObjectives = toArray(src.objectives)
+    .slice(0, MAX_ACTIVE_OBJECTIVES)
+    .map((obj, i) => normalizeObjective(obj, i));
+
+  while (rawObjectives.length < MAX_ACTIVE_OBJECTIVES) {
+    rawObjectives.push(normalizeObjective(base.objectives[rawObjectives.length], rawObjectives.length));
+  }
 
   return {
     ...base,
@@ -716,7 +736,7 @@ function hydrateData(parsed) {
       DEFAULT_SWORD_ENCHANT_CATALOG,
       "sw"
     ),
-    objectives: rawObjectives.length > 0 ? rawObjectives.map(normalizeObjective) : base.objectives,
+    objectives: rawObjectives,
     announcements: toArray(src.announcements).map(a => ({
       ...(a && typeof a === "object" ? a : {}),
       author: String(a?.author || "Člen LAP"),
@@ -890,6 +910,11 @@ function applyObjectiveUpdatesToState(targetData, objectiveUpdatesObj) {
   let changedAny = false;
   let latestSyncedMs = 0;
 
+  if (targetData.objectives.length > MAX_ACTIVE_OBJECTIVES) {
+    targetData.objectives = targetData.objectives.slice(0, MAX_ACTIVE_OBJECTIVES);
+    changedAny = true;
+  }
+
   const entries = Object.entries(objectiveUpdatesObj)
     .filter(([, val]) => val && typeof val === "object")
     .sort((a, b) => {
@@ -897,12 +922,14 @@ function applyObjectiveUpdatesToState(targetData, objectiveUpdatesObj) {
       const idxB = typeof b[1].orderIndex === "number" ? b[1].orderIndex : 999;
       if (idxA !== idxB) return idxA - idxB;
       return String(a[0]).localeCompare(String(b[0]));
-    });
+    })
+    .slice(0, MAX_ACTIVE_OBJECTIVES);
 
   entries.forEach(([, entry], idx) => {
-    const targetIdx = typeof entry.orderIndex === "number" && entry.orderIndex >= 0
+    const rawIdx = typeof entry.orderIndex === "number" && entry.orderIndex >= 0
       ? entry.orderIndex
       : idx;
+    const targetIdx = Math.min(MAX_ACTIVE_OBJECTIVES - 1, Math.max(0, rawIdx));
 
     while (targetData.objectives.length <= targetIdx) {
       targetData.objectives.push(normalizeObjective({}, targetData.objectives.length));
@@ -917,9 +944,12 @@ function applyObjectiveUpdatesToState(targetData, objectiveUpdatesObj) {
       objChanged = true;
     }
 
-    const cleanUnit = String(entry.unitHint || entry.unit || "").trim();
-    if (cleanUnit && obj.unit !== cleanUnit) {
-      obj.unit = cleanUnit;
+    const nextUnit = inferUnitFromTitle(
+      cleanTitle || obj.title,
+      entry.unitHint || entry.unit || obj.unit || "bodů"
+    );
+    if (nextUnit && obj.unit !== nextUnit) {
+      obj.unit = nextUnit;
       objChanged = true;
     }
 
@@ -2209,26 +2239,9 @@ function renderObjectives() {
   const detail = document.getElementById("objectivesDetailGrid");
   if (!strip || !detail) return;
 
-  if (data.objectives.length === 0) {
-    strip.innerHTML = `
-      <div class="obj-summary-card">
-        <div>
-          <span class="obj-badge">ŽÁDNÉ OBJECTIVES</span>
-          <div class="player-name">Zatím nejsou přidány žádné společné objectives.</div>
-          <div class="player-sub">Správce (Bowmanik) je může přidat v záložce Správa (Admin).</div>
-        </div>
-      </div>
-    `;
-    detail.innerHTML = `
-      <div class="card">
-        <h3>Zatím žádné společné objectives</h3>
-        <p class="muted-text">Přihlas se jako správce (bowman) a přidej společný objective.</p>
-      </div>
-    `;
-    return;
-  }
+  const visibleObjectives = data.objectives.slice(0, MAX_ACTIVE_OBJECTIVES);
 
-  strip.innerHTML = data.objectives.map((obj, idx) => {
+  strip.innerHTML = visibleObjectives.map((obj, idx) => {
     const info = getObjectiveProgressInfo(obj);
     const ratioText = info.tierGoal
       ? `T${info.activeTier}: ${info.doneValue.toLocaleString("cs-CZ")} / ${info.tierGoal.toLocaleString("cs-CZ")} ${obj.unit}`
@@ -2250,7 +2263,7 @@ function renderObjectives() {
     `;
   }).join("");
 
-  detail.innerHTML = data.objectives.map((obj, idx) => {
+  detail.innerHTML = visibleObjectives.map((obj, idx) => {
     const info = getObjectiveProgressInfo(obj);
     return `
       <div class="card ${info.rewardCompleted ? "reward-done" : ""}">
@@ -2986,6 +2999,7 @@ function applyObjectiveFormToData(objId, triggerSave = false) {
 
   const updated = readObjectiveInputs(obj);
   obj.title = updated.title;
+  obj.unit = inferUnitFromTitle(updated.title, obj.unit);
   obj.activeTier = updated.activeTier;
   obj.currentDone = updated.currentDone;
   obj.tiers = updated.tiers;
@@ -3042,46 +3056,43 @@ function renderAdmin() {
 
   const objWrap = document.getElementById("adminObjectivesList");
   if (objWrap) {
-    if (data.objectives.length === 0) {
-      objWrap.innerHTML = `<p class="muted-text">Zatím nejsou přidány žádné společné objectives.</p>`;
-    } else {
-      objWrap.innerHTML = data.objectives.map((obj, idx) => {
-        const info = getObjectiveProgressInfo(obj);
-        const safeId = escapeHtml(obj.id);
-        let tierOptionsHtml = "";
-        for (let t = 0; t <= 10; t++) {
-          tierOptionsHtml += `<option value="${t}" ${info.activeTier === t ? "selected" : ""}>Tier T${t}</option>`;
-        }
+    const visibleObjectives = data.objectives.slice(0, MAX_ACTIVE_OBJECTIVES);
+    objWrap.innerHTML = visibleObjectives.map((obj, idx) => {
+      const info = getObjectiveProgressInfo(obj);
+      const safeId = escapeHtml(obj.id);
+      let tierOptionsHtml = "";
+      for (let t = 0; t <= 10; t++) {
+        tierOptionsHtml += `<option value="${t}" ${info.activeTier === t ? "selected" : ""}>Tier T${t}</option>`;
+      }
 
-        return `
-          <div class="admin-player-item admin-obj-card ${info.rewardCompleted ? "reward-done" : ""}" id="adminObjCard_${safeId}">
-            <div class="admin-inputs mt-0">
-              <strong>#${idx + 1}</strong>
-              <label>
-                Název:
-                <input id="objTitleInput_${safeId}" type="text" value="${escapeHtml(obj.title)}" data-live-obj="${safeId}" />
-              </label>
-              <label>
-                Tier:
-                <select id="objTierSelect_${safeId}" data-tier-obj="${safeId}">${tierOptionsHtml}</select>
-              </label>
-              <label>
-                Hotovo:
-                <input id="objDoneInput_${safeId}" type="number" min="0" value="${info.doneValue}" data-live-obj="${safeId}" />
-              </label>
-              <label>
-                Z kolika:
-                <input id="objTargetInput_${safeId}" type="number" min="1" value="${info.tierGoal ?? ""}" placeholder="Zadej cíl" data-live-obj="${safeId}" />
-              </label>
-              <button type="button" class="btn btn-green" data-save-obj="${safeId}">💾 Uložit</button>
-              <button type="button" class="btn ${info.rewardCompleted ? "btn-gold" : "btn-dark"}" data-done-obj="${safeId}">🎁 Splněno</button>
-              <button type="button" class="btn btn-red" data-del-obj="${safeId}">Smazat</button>
-            </div>
-            <div id="adminObjRuler_${safeId}">${buildRulerHtml(info, obj.unit)}</div>
+      return `
+        <div class="admin-player-item admin-obj-card ${info.rewardCompleted ? "reward-done" : ""}" id="adminObjCard_${safeId}">
+          <div class="admin-inputs mt-0">
+            <strong>#${idx + 1}</strong>
+            <label>
+              Název:
+              <input id="objTitleInput_${safeId}" type="text" value="${escapeHtml(obj.title)}" data-live-obj="${safeId}" />
+            </label>
+            <label>
+              Tier:
+              <select id="objTierSelect_${safeId}" data-tier-obj="${safeId}">${tierOptionsHtml}</select>
+            </label>
+            <label>
+              Hotovo:
+              <input id="objDoneInput_${safeId}" type="number" min="0" value="${info.doneValue}" data-live-obj="${safeId}" />
+            </label>
+            <label>
+              Z kolika:
+              <input id="objTargetInput_${safeId}" type="number" min="1" value="${info.tierGoal ?? ""}" placeholder="Zadej cíl" data-live-obj="${safeId}" />
+            </label>
+            <button type="button" class="btn btn-green" data-save-obj="${safeId}">💾 Uložit</button>
+            <button type="button" class="btn ${info.rewardCompleted ? "btn-gold" : "btn-dark"}" data-done-obj="${safeId}">🎁 Splněno</button>
+            <button type="button" class="btn btn-red" data-del-obj="${safeId}">Smazat</button>
           </div>
-        `;
-      }).join("");
-    }
+          <div id="adminObjRuler_${safeId}">${buildRulerHtml(info, obj.unit)}</div>
+        </div>
+      `;
+    }).join("");
   }
 
   const playersWrap = document.getElementById("adminPlayersList");
@@ -3196,7 +3207,7 @@ function markAllObjectivesRewardCompleted() {
 function addObjective() {
   if (!isAdmin()) return;
   const title = document.getElementById("newObjTitle").value.trim();
-  const unit = document.getElementById("newObjUnit").value.trim() || "bodů";
+  const unitInput = document.getElementById("newObjUnit").value.trim();
   const initialTier = Math.min(10, Math.max(0, parseInt(document.getElementById("newObjInitialTier")?.value, 10) || 0));
   const initialTarget = parseOptionalTierGoal(document.getElementById("newObjInitialTarget")?.value);
 
@@ -3205,6 +3216,7 @@ function addObjective() {
     return;
   }
 
+  const unit = inferUnitFromTitle(title, unitInput || "bodů");
   const tiers = [...EMPTY_TIERS_T0_TO_T10];
   tiers[initialTier] = initialTarget;
 
@@ -3218,13 +3230,17 @@ function addObjective() {
     rewardCompleted: false
   });
 
+  if (data.objectives.length > MAX_ACTIVE_OBJECTIVES) {
+    data.objectives = data.objectives.slice(-MAX_ACTIVE_OBJECTIVES).map((o, idx) => normalizeObjective(o, idx));
+  }
+
   document.getElementById("newObjTitle").value = "";
   document.getElementById("newObjUnit").value = "";
   if (document.getElementById("newObjInitialTier")) document.getElementById("newObjInitialTier").value = "0";
   if (document.getElementById("newObjInitialTarget")) document.getElementById("newObjInitialTarget").value = "";
 
   saveData();
-  showToast("Objective přidán.");
+  showToast("Objective přidán (zachovány 2 aktivní objectives).");
 }
 
 function removeObjective(objId) {
