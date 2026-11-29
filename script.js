@@ -19,7 +19,8 @@ const ACCOUNTS = [
   { username: "kerry", mcNick: "Kerry_rp", password: "kerry114", role: "user" },
   { username: "feroslav", mcNick: "CLSAirlines", password: "feroslav115", role: "user" },
   { username: "somfrajer", mcNick: "SomFrajerMore", password: "somfrajer116", role: "user" },
-  { username: "trond", mcNick: "Tronndd", password: "trond117", role: "user" }
+  { username: "trond", mcNick: "Tronndd", password: "trond117", role: "user" },
+  { username: "jflbdghsg", mcNick: "jflbdghsg", password: "plesingr118", role: "user" }
 ];
 
 const PANTS_COLORS = [
@@ -156,7 +157,8 @@ function createInitialPlayers() {
     { id: 15, nick: "Kerry_rp", rank: "Member", prestige: 22, weeklyGoal: 1000 },
     { id: 16, nick: "CLSAirlines", rank: "Member", prestige: 16, weeklyGoal: 1000 },
     { id: 17, nick: "SomFrajerMore", rank: "Member", prestige: 15, weeklyGoal: 1000 },
-    { id: 18, nick: "Tronndd", rank: "Member", prestige: 20, weeklyGoal: 1000 }
+    { id: 18, nick: "Tronndd", rank: "Member", prestige: 20, weeklyGoal: 1000 },
+    { id: 19, nick: "jflbdghsg", rank: "Plešingr", prestige: 15, weeklyGoal: 1000 }
   ];
 
   return baseList.map(p => ({
@@ -278,6 +280,21 @@ function getMcHeadUrl(nick, size = 48) {
   return `https://mc-heads.net/avatar/${encodeURIComponent(nick || "MHF_Steve")}/${size}`;
 }
 
+function normalizeRankName(rank, nick = "") {
+  if (String(nick).toLowerCase() === "jflbdghsg") return "Plešingr";
+  const r = String(rank || "").trim();
+  if (["Leader", "Co-leader", "Elder", "Member", "Plešingr"].includes(r)) return r;
+  return "Member";
+}
+
+function getRankCssClass(rank) {
+  if (rank === "Plešingr") return "rank-Plešingr";
+  if (rank === "Co-leader") return "rank-Co-leader";
+  if (rank === "Elder") return "rank-Elder";
+  if (rank === "Leader") return "rank-Leader";
+  return "rank-Member";
+}
+
 function parseOptionalTierGoal(val) {
   if (val === null || val === undefined || String(val).trim() === "") return null;
   const num = Number(val);
@@ -337,11 +354,12 @@ function normalizeComment(c, idx = 0) {
 
 function normalizePlayer(p, idx = 0) {
   const safeP = p && typeof p === "object" ? p : {};
+  const nick = String(safeP.nick || `Hráč ${idx + 1}`);
   return {
     ...safeP,
     id: safeP.id ?? idx + 1,
-    nick: String(safeP.nick || `Hráč ${idx + 1}`),
-    rank: safeP.rank || "Member",
+    nick,
+    rank: normalizeRankName(safeP.rank, nick),
     prestige: Math.max(0, Math.min(100, Number(safeP.prestige) || 0)),
     weeklyGoal: Math.max(0, Number(safeP.weeklyGoal) || 0),
     deaths: Math.max(0, Number(safeP.deaths) || 0),
@@ -401,6 +419,22 @@ function hydrateData(parsed) {
       : Math.min(10, Math.max(0, Number(src.totalChestOverride) || 0));
 
   const rawPlayers = toArray(src.players);
+  const hydratedPlayers = rawPlayers.length > 0 ? rawPlayers.map(normalizePlayer) : base.players;
+
+  if (!hydratedPlayers.some(p => p.nick.toLowerCase() === "jflbdghsg")) {
+    hydratedPlayers.push({
+      id: Date.now() + 99,
+      nick: "jflbdghsg",
+      rank: "Plešingr",
+      prestige: 15,
+      weeklyGoal: 1000,
+      deaths: 0,
+      sigils: 0,
+      contrib: {},
+      comments: []
+    });
+  }
+
   const rawObjectives = toArray(src.objectives);
 
   return {
@@ -422,7 +456,7 @@ function hydrateData(parsed) {
       pinned: Boolean(a?.pinned)
     })),
     polls: toArray(src.polls).map(normalizePoll),
-    players: rawPlayers.length > 0 ? rawPlayers.map(normalizePlayer) : base.players,
+    players: hydratedPlayers,
     history: toArray(src.history)
   };
 }
@@ -928,6 +962,14 @@ function discardCurrentPantsFromCollection() {
   renderPantsTab();
 }
 
+function removeSavedPantsItem(pantsId) {
+  if (!isLoggedIn()) return;
+  pantsState.savedPants = pantsState.savedPants.filter(item => item.id !== pantsId);
+  saveSavedPants();
+  showToast("Vybrané kalhoty odstraněny ze sbírky.");
+  renderPantsTab();
+}
+
 function addCustomEnchant() {
   if (!isAdmin()) return;
   const name = document.getElementById("newEnchantName").value.trim();
@@ -965,9 +1007,10 @@ function resetEnchantsToDefault() {
 
 function clearSavedPants() {
   if (!isLoggedIn()) return;
+  if (!confirm("Opravdu vymazat celou sbírku Tier 3 pantů?")) return;
   pantsState.savedPants = [];
   saveSavedPants();
-  showToast("Sbírka Tier 3 pantů vymazána.");
+  showToast("Celá sbírka Tier 3 pantů vymazána.");
   renderPantsTab();
 }
 
@@ -1048,8 +1091,8 @@ function renderPantsTab() {
     const catalog = data.enchantCatalog || [];
     const byRarity = [
       { key: "common", title: "⚪ Common Enchanty (Šedá)", items: catalog.filter(e => e.rarity === "common") },
-      { key: "rare", title: "🔵 Rare Enchanty (Modrá)", items: catalog.filter(e => e.rarity === "rare") },
-      { key: "epic", title: "🟣 Epic Enchanty (Fialová)", items: catalog.filter(e => e.rarity === "epic") }
+      { key: "rare", title: "🔵 Rare Enchanty (Výrazná modrá)", items: catalog.filter(e => e.rarity === "rare") },
+      { key: "epic", title: "🟣 Epic Enchanty (Výrazná fialová)", items: catalog.filter(e => e.rarity === "epic") }
     ];
 
     catalogGrid.innerHTML = byRarity.map(group => `
@@ -1096,6 +1139,10 @@ function renderPantsTab() {
                 </div>
               </div>
             `).join("")}
+            <div class="saved-item-footer">
+              <span class="player-sub mt-0">ID: ${escapeHtml(item.id)}</span>
+              <button type="button" class="btn btn-red btn-sm" data-del-saved-pants="${escapeHtml(item.id)}">🗑️ Odebrat</button>
+            </div>
           </div>
         `;
       }).join("");
@@ -1211,6 +1258,14 @@ function discardCurrentSwordFromCollection() {
   renderSwordsTab();
 }
 
+function removeSavedSwordItem(swordId) {
+  if (!isLoggedIn()) return;
+  swordsState.savedSwords = swordsState.savedSwords.filter(item => item.id !== swordId);
+  saveSavedSwords();
+  showToast("Vybraný meč odstraněn ze sbírky.");
+  renderSwordsTab();
+}
+
 function addCustomSwordEnchant() {
   if (!isAdmin()) return;
   const name = document.getElementById("newSwordEnchantName")?.value.trim() || "";
@@ -1248,9 +1303,10 @@ function resetSwordEnchantsToDefault() {
 
 function clearSavedSwords() {
   if (!isLoggedIn()) return;
+  if (!confirm("Opravdu vymazat celou sbírku Tier 3 mečů?")) return;
   swordsState.savedSwords = [];
   saveSavedSwords();
-  showToast("Sbírka Tier 3 mečů vymazána.");
+  showToast("Celá sbírka Tier 3 mečů vymazána.");
   renderSwordsTab();
 }
 
@@ -1329,8 +1385,8 @@ function renderSwordsTab() {
     const catalog = data.swordEnchantCatalog || [];
     const byRarity = [
       { key: "common", title: "⚪ Common Enchanty (Šedá)", items: catalog.filter(e => e.rarity === "common") },
-      { key: "rare", title: "🔵 Rare Enchanty (Modrá)", items: catalog.filter(e => e.rarity === "rare") },
-      { key: "epic", title: "🟣 Epic Enchanty (Fialová)", items: catalog.filter(e => e.rarity === "epic") }
+      { key: "rare", title: "🔵 Rare Enchanty (Výrazná modrá)", items: catalog.filter(e => e.rarity === "rare") },
+      { key: "epic", title: "🟣 Epic Enchanty (Výrazná fialová)", items: catalog.filter(e => e.rarity === "epic") }
     ];
 
     catalogGrid.innerHTML = byRarity.map(group => `
@@ -1374,6 +1430,10 @@ function renderSwordsTab() {
               </div>
             </div>
           `).join("")}
+          <div class="saved-item-footer">
+            <span class="player-sub mt-0">ID: ${escapeHtml(item.id)}</span>
+            <button type="button" class="btn btn-red btn-sm" data-del-saved-sword="${escapeHtml(item.id)}">🗑️ Odebrat</button>
+          </div>
         </div>
       `).join("");
     }
@@ -1712,10 +1772,11 @@ function openPlayerDetailModal(playerId, preserveInputValue = false) {
 
   const totalUnits = getPlayerTotalUnits(player);
   const sharePct = getPlayerOverallSharePct(player);
+  const effectiveRank = normalizeRankName(player.rank, player.nick);
 
   document.getElementById("playerModalAvatar").src = getMcHeadUrl(player.nick, 48);
   document.getElementById("playerModalNick").textContent = player.nick;
-  document.getElementById("playerModalMeta").textContent = `${player.rank} • Prestige ${player.prestige}`;
+  document.getElementById("playerModalMeta").textContent = `${effectiveRank} • Prestige ${player.prestige}`;
 
   const goalPct =
     player.weeklyGoal > 0 ? Math.min(100, Math.round((totalUnits / player.weeklyGoal) * 100)) : null;
@@ -1827,7 +1888,7 @@ function renderPodium() {
 
   podiumGrid.innerHTML = sorted.slice(0, 3).map((p, i) => {
     const isMe = activeNick && p.nick.toLowerCase() === activeNick;
-    const safeRank = ["Leader", "Co-leader", "Elder", "Member"].includes(p.rank) ? p.rank : "Member";
+    const safeRank = normalizeRankName(p.rank, p.nick);
     return `
       <div class="podium-card rank-${i + 1}" data-player-id="${p.id}">
         <div class="podium-head">
@@ -1836,7 +1897,7 @@ function renderPodium() {
           <div>
             <div class="player-name">${escapeHtml(p.nick)} ${isMe ? "• Ty" : ""}</div>
             <div class="player-sub">
-              <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
+              <span class="rank-pill ${getRankCssClass(safeRank)}">${escapeHtml(safeRank)}</span>
               Prestige ${p.prestige}
             </div>
           </div>
@@ -1864,7 +1925,7 @@ function renderRoster() {
   const list = data.players
     .map(p => ({ ...p, sharePct: getPlayerOverallSharePct(p), totalUnits: getPlayerTotalUnits(p) }))
     .filter(p => p.nick.toLowerCase().includes(search))
-    .filter(p => rankFilter === "all" || p.rank === rankFilter)
+    .filter(p => rankFilter === "all" || normalizeRankName(p.rank, p.nick) === rankFilter)
     .sort((a, b) => {
       if (sortBy === "nick") return a.nick.localeCompare(b.nick, "cs");
       if (sortBy === "prestige") return (b.prestige || 0) - (a.prestige || 0);
@@ -1895,7 +1956,7 @@ function renderRoster() {
 
   rosterGrid.innerHTML = list.map(p => {
     const isMe = activeNick && p.nick.toLowerCase() === activeNick;
-    const safeRank = ["Leader", "Co-leader", "Elder", "Member"].includes(p.rank) ? p.rank : "Member";
+    const safeRank = normalizeRankName(p.rank, p.nick);
     const comments = Array.isArray(p.comments) ? p.comments : [];
     const latestCommentHtml =
       comments.length > 0
@@ -1919,7 +1980,7 @@ function renderRoster() {
             <div>
               <div class="player-name">${escapeHtml(p.nick)} ${isMe ? "• Ty" : ""}</div>
               <div class="player-sub">
-                <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
+                <span class="rank-pill ${getRankCssClass(safeRank)}">${escapeHtml(safeRank)}</span>
                 Prestige ${p.prestige}
               </div>
             </div>
@@ -2421,9 +2482,9 @@ function renderAdmin() {
 
   const playersWrap = document.getElementById("adminPlayersList");
   if (playersWrap) {
-    const ranks = ["Member", "Elder", "Co-leader", "Leader"];
+    const ranks = ["Member", "Elder", "Co-leader", "Leader", "Plešingr"];
     playersWrap.innerHTML = data.players.map(p => {
-      const safeRank = ranks.includes(p.rank) ? p.rank : "Member";
+      const safeRank = normalizeRankName(p.rank, p.nick);
       const rankOpts = ranks.map(r => `<option value="${r}" ${safeRank === r ? "selected" : ""}>${r}</option>`).join("");
       const deathsVal = Math.max(0, Number(p.deaths) || 0);
       const sigilsVal = Math.max(0, Number(p.sigils) || 0);
@@ -2442,7 +2503,7 @@ function renderAdmin() {
             <img class="skin-head skin-head-sm" src="${getMcHeadUrl(p.nick, 32)}" alt="${escapeHtml(p.nick)}" loading="lazy" />
             <div>
               <strong>${escapeHtml(p.nick)}</strong>
-              <span class="rank-pill rank-${safeRank}">${escapeHtml(safeRank)}</span>
+              <span class="rank-pill ${getRankCssClass(safeRank)}">${escapeHtml(safeRank)}</span>
               <span class="player-sub">Prestige ${p.prestige} • Smrti ${deathsVal} • Sigils ${sigilsVal}</span>
             </div>
           </div>
@@ -2575,7 +2636,7 @@ function removeObjective(objId) {
 function addPlayer() {
   if (!isAdmin()) return;
   const nick = document.getElementById("newNick").value.trim();
-  const rank = document.getElementById("newRank").value;
+  const rank = normalizeRankName(document.getElementById("newRank").value, nick);
   const prestige = Math.max(0, Math.min(100, parseInt(document.getElementById("newPrestige").value, 10) || 1));
   const weeklyGoal = Math.max(0, parseInt(document.getElementById("newWeeklyGoal").value, 10) || 0);
   const deaths = Math.max(0, parseInt(document.getElementById("newDeaths").value, 10) || 0);
@@ -2611,7 +2672,7 @@ function updatePlayerMeta(playerId, field, val) {
   const player = data.players.find(p => p.id === playerId);
   if (!player) return;
 
-  if (field === "rank") player.rank = val;
+  if (field === "rank") player.rank = normalizeRankName(val, player.nick);
   else if (field === "prestige") player.prestige = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
   else if (field === "weeklyGoal") player.weeklyGoal = Math.max(0, parseInt(val, 10) || 0);
   else if (field === "deaths") player.deaths = Math.max(0, parseInt(val, 10) || 0);
@@ -2660,7 +2721,7 @@ function closeWeek() {
     players: data.players
       .map(p => ({
         nick: p.nick,
-        rank: p.rank,
+        rank: normalizeRankName(p.rank, p.nick),
         prestige: p.prestige,
         weeklyGoal: p.weeklyGoal || 0,
         deaths: p.deaths || 0,
@@ -2735,7 +2796,7 @@ function renderHistory() {
               : `${(p.totalUnits ?? 0).toLocaleString("cs-CZ")} bodů`;
           return `
             <div class="history-player-row">
-              <span>#${idx + 1} <strong>${escapeHtml(p.nick)}</strong> (${escapeHtml(p.rank)} • P${p.prestige}) • 💀 ${p.deaths ?? 0} • 🔮 ${p.sigils ?? 0}</span>
+              <span>#${idx + 1} <strong>${escapeHtml(p.nick)}</strong> (${escapeHtml(normalizeRankName(p.rank, p.nick))} • P${p.prestige}) • 💀 ${p.deaths ?? 0} • 🔮 ${p.sigils ?? 0}</span>
               <span>${escapeHtml(breakdown)} → <strong class="history-share">${escapeHtml(shareLabel)}</strong></span>
             </div>
           `;
@@ -2838,6 +2899,18 @@ function bindStaticEvents() {
 
     if (e.target.id === "playerModal") {
       closePlayerModal();
+      return;
+    }
+
+    const delSavedPantsBtn = e.target.closest("[data-del-saved-pants]");
+    if (delSavedPantsBtn) {
+      removeSavedPantsItem(delSavedPantsBtn.dataset.delSavedPants);
+      return;
+    }
+
+    const delSavedSwordBtn = e.target.closest("[data-del-saved-sword]");
+    if (delSavedSwordBtn) {
+      removeSavedSwordItem(delSavedSwordBtn.dataset.delSavedSword);
       return;
     }
 
