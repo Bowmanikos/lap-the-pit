@@ -3,109 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LAP The Pit Guild • Vánoční Přehled</title>
+  <title>LAP • The Pit Guild Dashboard</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="snowfallLayer" class="snowfall-layer" aria-hidden="true"></div>
-  <div class="holiday-lights" aria-hidden="true">
-    <span></span><span></span><span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span><span></span><span></span>
-  </div>
 
-  <div class="wrap">
-    <header class="card header-card">
-      <div class="header-top">
-        <div class="brand">
-          <div class="brand-badge">🎄</div>
-          <div>
-            <div class="holiday-pill">❄️ ZIMNÍ / VÁNOČNÍ EDICE • LAP THE PIT</div>
-            <h1>LAP THE PIT GUILD</h1>
-            <p class="subtitle" id="weekSubtitle">Týden #1 • LAP The Pit • mc.survival-games.cz</p>
-          </div>
-        </div>
-
-        <div class="auth-panel">
-          <div id="authUserPill" class="user-pill hidden">
-            <img id="authUserAvatar" src="https://mc-heads.net/avatar/MHF_Steve/28" alt="Avatar" />
-            <span id="authUserName">Hráč</span>
-            <span id="authUserRole" class="role-tag">USER</span>
-          </div>
-          <button type="button" id="openAuthBtn" class="btn btn-green">🔐 Přihlásit se</button>
-          <button type="button" id="logoutBtn" class="btn btn-dark hidden">Odhlásit</button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">🎄</div>
+        <div>
+          <div class="brand-title">LAP • THE PIT GUILD</div>
+          <div class="brand-sub">mc.survival-games.cz • Vánoční Pit Guild Dashboard</div>
         </div>
       </div>
 
-      <nav class="nav-tabs" role="tablist" aria-label="Hlavní navigace">
-        <button type="button" class="nav-tab active" data-tab="overview">🎄 Přehled</button>
-        <button type="button" class="nav-tab" data-tab="players">👥 Seznam hráčů</button>
-        <button type="button" class="nav-tab" data-tab="objectives">🎯 Objectives</button>
-        <button type="button" class="nav-tab" data-tab="pants">👖 Pants</button>
-        <button type="button" class="nav-tab" data-tab="swords">⚔️ Swords</button>
-        <button type="button" class="nav-tab" data-tab="announcements">📢 Oznámení</button>
-        <button type="button" class="nav-tab" data-tab="polls">🗳️ Ankety</button>
-        <button type="button" class="nav-tab" data-tab="history">📜 Historie týdnů</button>
-        <button type="button" class="nav-tab" data-tab="admin" data-admin-only="true">🛠️ Správa (Admin)</button>
+      <nav class="nav-tabs" aria-label="Hlavní navigace">
+        <button type="button" class="nav-tab active" data-tab="overview">Přehled</button>
+        <button type="button" class="nav-tab" data-tab="objectives">Objectives</button>
+        <button type="button" class="nav-tab" data-tab="players">Hráči</button>
+        <button type="button" class="nav-tab" data-tab="pants">Kalhoty</button>
+        <button type="button" class="nav-tab" data-tab="swords">Meče</button>
+        <button type="button" class="nav-tab" data-tab="announcements">Oznámení</button>
+        <button type="button" class="nav-tab" data-tab="polls">Ankety</button>
+        <button type="button" class="nav-tab" data-tab="history">Historie</button>
+        <button type="button" class="nav-tab" data-tab="admin" data-admin-only="true">Správa</button>
       </nav>
-    </header>
 
-    <!-- ZÁLOŽKA 1: PŘEHLED -->
-    <section id="tab-overview" class="tab-content active">
-      <div class="section-head">
-        <div>
-          <h2>🎁 Společné vánoční objectives guildy</h2>
-          <p class="muted-text mt-2">Aktuální stav plnění, tiery T0–T10 a procentuální ryska splnění</p>
+      <div class="auth-controls">
+        <div id="authUserPill" class="auth-user-pill hidden">
+          <img id="authUserAvatar" src="" alt="Avatar" />
+          <span id="authUserName"></span>
+          <span id="authUserRole" class="role-tag">USER</span>
         </div>
-        <span class="last-updated-badge" id="overviewLastUpdated">🕒 Poslední aktualizace: —</span>
+        <button type="button" class="btn btn-green btn-sm" id="openAuthBtn">🔐 Přihlásit se</button>
+        <button type="button" class="btn btn-dark btn-sm hidden" id="logoutBtn">Odhlásit</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PŘEHLED -->
+    <section id="tab-overview" class="tab-content active">
+      <div class="hero-header">
+        <div>
+          <h1>Společný postup &amp; příspěvky guildy</h1>
+          <p class="muted-text" id="weekSubtitle">Týden #1 • Vánoční LAP The Pit</p>
+        </div>
+        <div class="last-updated-pill" id="overviewLastUpdated">🕒 Poslední aktualizace: —</div>
       </div>
 
       <div id="totalChestBanner" class="total-chest-banner"></div>
       <div id="objectivesStrip" class="objectives-strip"></div>
 
-      <section id="pinnedAnnouncementsSection" class="pinned-section hidden">
+      <div id="pinnedAnnouncementsSection" class="pinned-section hidden">
         <div class="section-head">
-          <div>
-            <h2>📌 Připnutá oznámení</h2>
-            <p class="muted-text mt-2">Důležité akce a plány připnuté na hlavní přehled</p>
-          </div>
+          <h2>📌 Připnutá oznámení</h2>
           <button type="button" class="btn btn-dark btn-sm" data-goto-tab="announcements">Všechna oznámení →</button>
         </div>
-        <div id="pinnedAnnouncementsList" class="stack-list"></div>
-      </section>
+        <div id="pinnedAnnouncementsList" class="announcements-list"></div>
+      </div>
 
-      <section id="pinnedPollsSection" class="pinned-section hidden">
+      <div id="pinnedPollsSection" class="pinned-section hidden">
         <div class="section-head">
-          <div>
-            <h2>📌 Připnuté ankety</h2>
-            <p class="muted-text mt-2">Hlasování připnuté na hlavní stránce</p>
-          </div>
+          <h2>📌 Připnuté ankety</h2>
           <button type="button" class="btn btn-dark btn-sm" data-goto-tab="polls">Všechny ankety →</button>
         </div>
-        <div id="pinnedPollsList" class="stack-list"></div>
-      </section>
+        <div id="pinnedPollsList" class="polls-list"></div>
+      </div>
 
-      <section class="podium-section">
-        <div class="section-head">
-          <h2>🏆 Top 3 podle % podílu</h2>
-          <div class="section-head-actions">
-            <span class="muted-text">Kliknutím otevřeš detail</span>
-            <button type="button" class="btn btn-dark btn-sm" data-goto-tab="players">👥 Celý seznam hráčů →</button>
-          </div>
-        </div>
-        <div id="podiumGrid" class="podium-grid"></div>
-      </section>
-    </section>
+      <div class="section-head">
+        <h2>🏆 Top 3 přispěvatelé týdne</h2>
+        <span class="muted-text">Řazeno podle % podílu na plnění</span>
+      </div>
+      <div id="podiumGrid" class="podium-grid"></div>
 
-    <!-- ZÁLOŽKA 2: SEZNAM HRÁČŮ -->
-    <section id="tab-players" class="tab-content">
       <div class="section-head">
         <div>
-          <h2>👥 Seznam hráčů guildy</h2>
-          <p class="muted-text mt-2" id="playersCountSubtitle">Přehled všech členů, příspěvků, statistik a komentářů</p>
+          <h2>👥 Všichni členové guildy</h2>
+          <p class="muted-text" id="playersCountSubtitle">Načítám členy...</p>
         </div>
-        <div class="controls">
-          <input type="text" id="searchInput" placeholder="🔍 Hledat podle nicku..." />
-          <select id="rankFilterSelect">
+        <div class="filters-bar">
+          <input type="text" id="searchInput" placeholder="🔍 Hledat nick..." />
+          <select id="rankFilterSelect" aria-label="Filtrovat podle ranku">
             <option value="all">Všechny ranky</option>
             <option value="Leader">Leader</option>
             <option value="Co-leader">Co-leader</option>
@@ -113,224 +94,204 @@
             <option value="Member">Member</option>
             <option value="Plešingr">Plešingr</option>
           </select>
-          <select id="sortSelect"></select>
+          <select id="sortSelect" aria-label="Řadit hráče"></select>
         </div>
       </div>
       <div id="rosterGrid" class="roster-grid"></div>
     </section>
 
-    <!-- ZÁLOŽKA 3: OBJECTIVES -->
+    <!-- OBJECTIVES -->
     <section id="tab-objectives" class="tab-content">
-      <div class="section-head">
+      <div class="hero-header">
         <div>
-          <h2>🎯 Detail společných objectives</h2>
-          <p class="muted-text mt-2" id="objTabSubtitle">Týden #1 • LAP The Pit</p>
+          <h1>Společné Objectives guildy</h1>
+          <p class="muted-text" id="objTabSubtitle">Postup tierů a procenta splnění</p>
         </div>
-        <span class="last-updated-badge" id="objLastUpdated">🕒 Poslední aktualizace: —</span>
+        <div class="last-updated-pill" id="objLastUpdated">🕒 Poslední aktualizace: —</div>
       </div>
       <div id="objTotalChestBanner" class="total-chest-banner"></div>
       <div id="objectivesDetailGrid" class="objectives-detail-grid"></div>
     </section>
 
-    <!-- ZÁLOŽKA 4: PANTS -->
+    <!-- HRÁČI -->
+    <section id="tab-players" class="tab-content">
+      <div class="section-head">
+        <div>
+          <h1>Členové guildy LAP</h1>
+          <p class="muted-text">Kliknutím na libovolného hráče otevřeš detail a veřejné komentáře</p>
+        </div>
+      </div>
+      <div id="playersFullGrid" class="roster-grid"></div>
+    </section>
+
+    <!-- KALHOTY -->
     <section id="tab-pants" class="tab-content">
       <div class="section-head">
         <div>
-          <h2>👖 Pit Pants &amp; Enchant Workbench</h2>
-          <p class="muted-text mt-2">Enchantování kalhot až na Tier 3 a volba uložení do sbírky</p>
+          <h1>👖 Enchantování Kalhot (Tier 0 → Tier 3)</h1>
+          <p class="muted-text">Enchantuj barevné kalhoty přes Tier 1, Tier 2 a Tier 3 a ukládej povedené kusy do sbírky</p>
         </div>
-        <div class="pants-stats-row" id="pantsStatsRow"></div>
+        <div id="pantsStatsRow" class="stats-inline"></div>
       </div>
 
       <div id="pantsAuthGate" class="card">
-        <h3>🔐 Přihlášení vyžadováno</h3>
-        <p class="muted-text">Pro enchantování kalhot se přihlas svým účtem.</p>
-        <div class="actions-row">
-          <button type="button" class="btn btn-green" data-open-auth="true">Přihlásit se</button>
+        <h3>🔐 Vyžadováno přihlášení</h3>
+        <p class="muted-text">Přihlas se svým účtem, abys mohl enchantovat kalhoty a spravovat sbírku.</p>
+        <div class="actions-row mt-10">
+          <button type="button" class="btn btn-green" data-open-auth="true">🔐 Přihlásit se</button>
         </div>
       </div>
 
       <div id="pantsAuthenticatedContent" class="hidden">
-        <div class="two-col-grid">
+        <div class="craft-layout">
           <div class="card">
-            <h3>👖 Enchantování kalhot</h3>
-            <div class="field">
-              <label for="pantsColorSelect">Barva kalhot</label>
+            <h3>Nové kalhoty</h3>
+            <label class="field-label mt-10">
+              Barva kalhot:
               <select id="pantsColorSelect">
-                <option value="random">Náhodná barva</option>
-                <option value="red">Red Pants</option>
-                <option value="green">Green Pants</option>
-                <option value="blue">Blue Pants</option>
-                <option value="yellow">Yellow Pants</option>
+                <option value="random">🎲 Náhodná barva</option>
+                <option value="red">🔴 Red Pants</option>
+                <option value="green">🟢 Green Pants</option>
+                <option value="blue">🔵 Blue Pants</option>
+                <option value="yellow">🟡 Yellow Pants</option>
               </select>
+            </label>
+            <div class="actions-row">
+              <button type="button" class="btn btn-green" id="startPantsEnchantBtn">👖 Enchantnout kalhoty</button>
+              <button type="button" class="btn btn-dark" id="resetCurrentPantsBtn">↺ Zrušit rozpracované</button>
             </div>
             <div id="pantsCrateStatus" class="pants-status-box">
               Klikni na <strong>👖 Enchantnout kalhoty</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.
             </div>
-            <div class="actions-row">
-              <button type="button" class="btn btn-green" id="startPantsEnchantBtn">👖 Enchantnout kalhoty</button>
-              <button type="button" class="btn btn-dark" id="resetCurrentPantsBtn">Zrušit rozpracované</button>
-            </div>
           </div>
 
           <div class="card">
-            <h3>✨ Enchantovací stůl (Pants)</h3>
+            <h3>Pracovní stůl</h3>
             <div id="activePantsWorkbench"></div>
           </div>
         </div>
 
         <div id="adminEnchantCreatorCard" class="card mt-16 hidden">
-          <h3>🛠️ Správa katalogu enchantů pro Pants (Admin)</h3>
-          <div class="form-grid">
-            <div class="field">
-              <label for="newEnchantName">Název enchantu</label>
-              <input type="text" id="newEnchantName" placeholder="Např. Solomon" />
-            </div>
-            <div class="field">
-              <label for="newEnchantRarity">Vzácnost</label>
-              <select id="newEnchantRarity">
-                <option value="common">Common (Šedá)</option>
-                <option value="rare">Rare (Výrazná modrá)</option>
-                <option value="epic">Epic (Výrazná fialová)</option>
-              </select>
-            </div>
-          </div>
-          <div class="actions-row">
+          <h3>⚙️ Správa katalogu enchantů kalhot (Admin)</h3>
+          <div class="admin-inputs">
+            <input type="text" id="newEnchantName" placeholder="Název enchantu..." />
+            <select id="newEnchantRarity">
+              <option value="common">Common (Šedá)</option>
+              <option value="rare">Rare (Modrá)</option>
+              <option value="epic">Epic (Fialová)</option>
+            </select>
             <button type="button" class="btn btn-green" id="addCustomEnchantBtn">+ Přidat enchant</button>
-            <button type="button" class="btn btn-dark" id="resetEnchantsBtn">Obnovit výchozí</button>
+            <button type="button" class="btn btn-dark" id="resetEnchantsBtn">↺ Obnovit výchozí</button>
           </div>
         </div>
 
-        <div class="card mt-16">
-          <h3>📚 Katalog enchantů (Pants)</h3>
-          <div id="enchantCatalogGrid" class="pants-catalog-grid"></div>
+        <div class="section-head mt-20">
+          <h2>📚 Katalog enchantů kalhot</h2>
         </div>
+        <div id="enchantCatalogGrid" class="catalog-grid"></div>
 
-        <div class="card mt-16">
-          <div class="card-header-row mb-10">
-            <h3>🏅 Sbírka Tier 3 Pants</h3>
-            <button type="button" class="btn btn-red btn-sm" id="clearSavedPantsBtn">Vymazat celou sbírku</button>
-          </div>
-          <div id="savedPantsGrid" class="pants-saved-grid"></div>
+        <div class="section-head mt-20">
+          <h2>🏅 Moje sbírka Tier 3 kalhot</h2>
+          <button type="button" class="btn btn-red btn-sm" id="clearSavedPantsBtn">🗑️ Vymazat sbírku</button>
         </div>
+        <div id="savedPantsGrid" class="saved-items-grid"></div>
       </div>
     </section>
 
-    <!-- ZÁLOŽKA 5: SWORDS -->
+    <!-- MEČE -->
     <section id="tab-swords" class="tab-content">
       <div class="section-head">
         <div>
-          <h2>⚔️ Pit Swords &amp; Enchant Workbench</h2>
-          <p class="muted-text mt-2">Enchantování mečů až na Tier 3 a volba uložení do sbírky</p>
+          <h1>⚔️ Enchantování Mečů (Tier 0 → Tier 3)</h1>
+          <p class="muted-text">Enchantuj Pit Sword přes Tier 1, Tier 2 a Tier 3 a ukládej povedené meče do sbírky</p>
         </div>
-        <div class="pants-stats-row" id="swordsStatsRow"></div>
+        <div id="swordsStatsRow" class="stats-inline"></div>
       </div>
 
       <div id="swordsAuthGate" class="card">
-        <h3>🔐 Přihlášení vyžadováno</h3>
-        <p class="muted-text">Pro enchantování mečů se přihlas svým účtem.</p>
-        <div class="actions-row">
-          <button type="button" class="btn btn-green" data-open-auth="true">Přihlásit se</button>
+        <h3>🔐 Vyžadováno přihlášení</h3>
+        <p class="muted-text">Přihlas se svým účtem, abys mohl enchantovat meče a spravovat sbírku.</p>
+        <div class="actions-row mt-10">
+          <button type="button" class="btn btn-green" data-open-auth="true">🔐 Přihlásit se</button>
         </div>
       </div>
 
       <div id="swordsAuthenticatedContent" class="hidden">
-        <div class="two-col-grid">
+        <div class="craft-layout">
           <div class="card">
-            <h3>⚔️ Enchantování meče</h3>
-            <div id="swordStartStatus" class="pants-status-box">
-              Klikni na <strong>⚔️ Enchantnout meč</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.
-            </div>
+            <h3>Nový meč</h3>
+            <p class="muted-text mt-6">Vytvoř čistý Pit Sword (Tier 0) a postupně ho enchantuj až na Tier 3.</p>
             <div class="actions-row">
               <button type="button" class="btn btn-green" id="startSwordEnchantBtn">⚔️ Enchantnout meč</button>
-              <button type="button" class="btn btn-dark" id="resetCurrentSwordBtn">Zrušit rozpracovaný</button>
+              <button type="button" class="btn btn-dark" id="resetCurrentSwordBtn">↺ Zrušit rozpracovaný</button>
+            </div>
+            <div id="swordStartStatus" class="pants-status-box">
+              Klikni na <strong>⚔️ Enchantnout meč</strong> a začni enchantovat přes <strong>Tier 1 → Tier 2 → Tier 3</strong>.
             </div>
           </div>
 
           <div class="card">
-            <h3>✨ Enchantovací stůl (Swords)</h3>
+            <h3>Pracovní stůl mečů</h3>
             <div id="activeSwordWorkbench"></div>
           </div>
         </div>
 
         <div id="adminSwordEnchantCreatorCard" class="card mt-16 hidden">
-          <h3>🛠️ Správa katalogu enchantů pro Swords (Admin)</h3>
-          <div class="form-grid">
-            <div class="field">
-              <label for="newSwordEnchantName">Název sword enchantu</label>
-              <input type="text" id="newSwordEnchantName" placeholder="Např. Combo: Damage" />
-            </div>
-            <div class="field">
-              <label for="newSwordEnchantRarity">Vzácnost</label>
-              <select id="newSwordEnchantRarity">
-                <option value="common">Common (Šedá)</option>
-                <option value="rare">Rare (Výrazná modrá)</option>
-                <option value="epic">Epic (Výrazná fialová)</option>
-              </select>
-            </div>
-          </div>
-          <div class="actions-row">
+          <h3>⚙️ Správa katalogu enchantů mečů (Admin)</h3>
+          <div class="admin-inputs">
+            <input type="text" id="newSwordEnchantName" placeholder="Název sword enchantu..." />
+            <select id="newSwordEnchantRarity">
+              <option value="common">Common (Šedá)</option>
+              <option value="rare">Rare (Modrá)</option>
+              <option value="epic">Epic (Fialová)</option>
+            </select>
             <button type="button" class="btn btn-green" id="addCustomSwordEnchantBtn">+ Přidat sword enchant</button>
-            <button type="button" class="btn btn-dark" id="resetSwordEnchantsBtn">Obnovit výchozí</button>
+            <button type="button" class="btn btn-dark" id="resetSwordEnchantsBtn">↺ Obnovit výchozí</button>
           </div>
         </div>
 
-        <div class="card mt-16">
-          <h3>📚 Katalog enchantů (Swords)</h3>
-          <div id="swordEnchantCatalogGrid" class="pants-catalog-grid"></div>
+        <div class="section-head mt-20">
+          <h2>📚 Katalog enchantů mečů</h2>
         </div>
+        <div id="swordEnchantCatalogGrid" class="catalog-grid"></div>
 
-        <div class="card mt-16">
-          <div class="card-header-row mb-10">
-            <h3>🏅 Sbírka Tier 3 Swords</h3>
-            <button type="button" class="btn btn-red btn-sm" id="clearSavedSwordsBtn">Vymazat celou sbírku</button>
-          </div>
-          <div id="savedSwordsGrid" class="pants-saved-grid"></div>
+        <div class="section-head mt-20">
+          <h2>🏅 Moje sbírka Tier 3 mečů</h2>
+          <button type="button" class="btn btn-red btn-sm" id="clearSavedSwordsBtn">🗑️ Vymazat sbírku</button>
         </div>
+        <div id="savedSwordsGrid" class="saved-items-grid"></div>
       </div>
     </section>
 
-    <!-- ZÁLOŽKA 6: OZNÁMENÍ -->
+    <!-- OZNÁMENÍ -->
     <section id="tab-announcements" class="tab-content">
       <div class="section-head">
         <div>
-          <h2>📢 Guildovní oznámení &amp; akce</h2>
-          <p class="muted-text mt-2">Plánování společných akcí a zápis rolí členů</p>
+          <h1>📢 Oznámení &amp; plánování akcí</h1>
+          <p class="muted-text">Domlouvejte eventy, streaky i společný grind a zapište si roli</p>
         </div>
       </div>
 
       <div id="announcementLoginGate" class="card">
-        <h3>🔐 Přihlášení pro tvorbu oznámení</h3>
-        <p class="muted-text">Přihlas se, pokud chceš vytvořit nové oznámení nebo zapsat svůj plán.</p>
-        <div class="actions-row">
-          <button type="button" class="btn btn-green" data-open-auth="true">Přihlásit se</button>
+        <h3>🔐 Přihlas se pro vytvoření oznámení</h3>
+        <p class="muted-text">Přihlášený člen může zveřejnit oznámení a zapsat svůj plán.</p>
+        <div class="actions-row mt-10">
+          <button type="button" class="btn btn-green" data-open-auth="true">🔐 Přihlásit se</button>
         </div>
       </div>
 
       <div id="announcementCreatorCard" class="card hidden">
-        <div class="card-header-row mb-10">
-          <h3>➕ Nové oznámení</h3>
-          <span class="player-sub" id="annCreatorAuthorHint"></span>
+        <div class="card-header-row">
+          <h3>Nové oznámení</h3>
+          <span id="annCreatorAuthorHint" class="muted-text"></span>
         </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="annTitle">Co se bude dělat</label>
-            <input type="text" id="annTitle" placeholder="Např. Vánoční streak event v Pit" />
-          </div>
-          <div class="field">
-            <label for="annDate">Datum</label>
-            <input type="date" id="annDate" />
-          </div>
-          <div class="field">
-            <label for="annTime">Čas</label>
-            <input type="time" id="annTime" />
-          </div>
-          <div class="field">
-            <label for="annDesc">Popis / detaily</label>
-            <input type="text" id="annDesc" placeholder="Volitelný popis akce..." />
-          </div>
+        <div class="form-grid mt-10">
+          <input type="text" id="annTitle" placeholder="Co se bude dělat (např. Společný streak na midu)..." />
+          <input type="date" id="annDate" />
+          <input type="time" id="annTime" />
         </div>
-        <div class="actions-row">
+        <textarea id="annDesc" rows="2" class="mt-10" placeholder="Podrobnosti, požadavky nebo info k akci..."></textarea>
+        <div class="card-footer-row mt-10">
           <label class="checkbox-inline">
             <input type="checkbox" id="annPinOnOverview" />
             <span>📌 Připnout na hlavní přehled</span>
@@ -339,42 +300,34 @@
         </div>
       </div>
 
-      <div id="announcementsList" class="stack-list mt-16"></div>
+      <div id="announcementsList" class="announcements-list mt-16"></div>
     </section>
 
-    <!-- ZÁLOŽKA 7: ANKETY -->
+    <!-- ANKETY -->
     <section id="tab-polls" class="tab-content">
       <div class="section-head">
         <div>
-          <h2>🗳️ Guildovní ankety (Ano / Ne)</h2>
-          <p class="muted-text mt-2">Hlasování členů guildy s okamžitým přehledem hlasů</p>
+          <h1>🗳️ Guildovní ankety</h1>
+          <p class="muted-text">Hlasujte Ano / Ne o akcích, cílech a změnách v guildě</p>
         </div>
       </div>
 
       <div id="pollLoginGate" class="card">
-        <h3>🔐 Přihlášení pro anketu</h3>
-        <p class="muted-text">Přihlas se pro vytvoření ankety nebo hlasování.</p>
-        <div class="actions-row">
-          <button type="button" class="btn btn-green" data-open-auth="true">Přihlásit se</button>
+        <h3>🔐 Přihlas se pro vytvoření ankety a hlasování</h3>
+        <p class="muted-text">Po přihlášení můžeš vytvořit vlastní anketu i hlasovat.</p>
+        <div class="actions-row mt-10">
+          <button type="button" class="btn btn-green" data-open-auth="true">🔐 Přihlásit se</button>
         </div>
       </div>
 
       <div id="pollCreatorCard" class="card hidden">
-        <div class="card-header-row mb-10">
-          <h3>➕ Nová anketa</h3>
-          <span class="player-sub" id="pollCreatorAuthorHint"></span>
+        <div class="card-header-row">
+          <h3>Nová anketa (Ano / Ne)</h3>
+          <span id="pollCreatorAuthorHint" class="muted-text"></span>
         </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="pollQuestion">Otázka ankety</label>
-            <input type="text" id="pollQuestion" placeholder="Např. Uděláme o víkendu vánoční grind?" />
-          </div>
-          <div class="field">
-            <label for="pollDesc">Doplňující popis</label>
-            <input type="text" id="pollDesc" placeholder="Volitelný upřesňující text..." />
-          </div>
-        </div>
-        <div class="actions-row">
+        <input type="text" id="pollQuestion" class="mt-10" placeholder="Otázka ankety..." />
+        <input type="text" id="pollDesc" class="mt-10" placeholder="Volitelný popis nebo kontext..." />
+        <div class="card-footer-row mt-10">
           <label class="checkbox-inline">
             <input type="checkbox" id="pollPinOnOverview" />
             <span>📌 Připnout na hlavní stránku</span>
@@ -383,166 +336,120 @@
         </div>
       </div>
 
-      <div id="pollsList" class="stack-list mt-16"></div>
+      <div id="pollsList" class="polls-list mt-16"></div>
     </section>
 
-    <!-- ZÁLOŽKA 8: HISTORIE -->
+    <!-- HISTORIE -->
     <section id="tab-history" class="tab-content">
       <div class="section-head">
         <div>
-          <h2>📜 Historie uzavřených týdnů</h2>
-          <p class="muted-text mt-2">Archiv předchozích týdnů, celkových beden a výsledků hráčů</p>
+          <h1>📜 Historie uzavřených týdnů</h1>
+          <p class="muted-text">Archiv výsledků, tierů beden a příspěvků hráčů</p>
         </div>
       </div>
-      <div id="historyList" class="stack-list"></div>
+      <div id="historyList" class="history-list"></div>
     </section>
 
-    <!-- ZÁLOŽKA 9: SPRÁVA (ADMIN) -->
+    <!-- SPRÁVA (ADMIN) -->
     <section id="tab-admin" class="tab-content" data-admin-only="true">
-      <div class="section-head">
+      <div class="hero-header">
         <div>
-          <h2>🛠️ Správa guildy (Admin)</h2>
-          <p class="muted-text mt-2">Úprava objectives, tierů, hodnot, hráčů, záloh a uzavření týdne</p>
+          <h1>⚙️ Správa guildy (Admin)</h1>
+          <p class="muted-text">Úprava týdne, beden, objectives, statistik hráčů a záloh</p>
         </div>
-        <span class="last-updated-badge" id="adminLastUpdated">🕒 Poslední aktualizace: —</span>
+        <div class="last-updated-pill" id="adminLastUpdated">🕒 Poslední aktualizace: —</div>
       </div>
 
-      <div class="two-col-grid">
-        <div class="card">
-          <h3>📅 Název aktuálního týdne</h3>
-          <div class="inline-row">
-            <input type="text" id="adminWeekName" placeholder="Např. Týden #2 • LAP The Pit" />
-            <button type="button" class="btn btn-green" id="saveWeekNameBtn">Uložit název</button>
-          </div>
-          <div id="adminTotalChestBox" class="total-chest-admin-box mt-14"></div>
-        </div>
-
-        <div class="card">
-          <h3>💾 Záloha &amp; sdílení dat</h3>
-          <div class="actions-row">
-            <button type="button" class="btn btn-dark" id="exportBackupBtn">⬇️ Stáhnout JSON</button>
-            <button type="button" class="btn btn-dark" id="importBackupTriggerBtn">⬆️ Nahrát JSON</button>
-            <button type="button" class="btn btn-dark" id="copyShareLinkBtn">🔗 Sdílecí odkaz</button>
-            <button type="button" class="btn btn-dark" id="copyCredsBtn">🔑 Účty &amp; hesla</button>
-            <input type="file" id="backupFileInput" accept="application/json" class="hidden" />
-          </div>
-          <hr class="divider" />
-          <div class="actions-row">
-            <button type="button" class="btn btn-gold" id="markAllDoneBtn">🎁 Označit vše jako splněno</button>
-            <button type="button" class="btn btn-red" id="closeWeekBtn">📦 Uzavřít týden do historie</button>
-          </div>
+      <div class="card">
+        <h3>Název týdne &amp; nástroje</h3>
+        <div class="admin-inputs">
+          <input type="text" id="adminWeekName" placeholder="Název aktuálního týdne..." />
+          <button type="button" class="btn btn-green" id="saveWeekNameBtn">💾 Uložit název</button>
+          <button type="button" class="btn btn-dark" id="exportBackupBtn">⬇️ Export JSON</button>
+          <button type="button" class="btn btn-dark" id="importBackupTriggerBtn">⬆️ Import JSON</button>
+          <input type="file" id="backupFileInput" accept="application/json" class="hidden" />
+          <button type="button" class="btn btn-dark" id="copyShareLinkBtn">🔗 Sdílecí odkaz</button>
+          <button type="button" class="btn btn-dark" id="copyCredsBtn">🔑 Kopírovat účty</button>
+          <button type="button" class="btn btn-gold" id="markAllDoneBtn">🎁 Vše splněno</button>
+          <button type="button" class="btn btn-red" id="closeWeekBtn">📦 Uzavřít týden</button>
         </div>
       </div>
 
-      <div class="card mt-16">
-        <h3>➕ Přidat nový společný objective</h3>
-        <div class="form-grid">
-          <div class="field">
-            <label for="newObjTitle">Název objective</label>
-            <input type="text" id="newObjTitle" placeholder="Např. EVENT MASTER" />
-          </div>
-          <div class="field">
-            <label for="newObjUnit">Jednotka</label>
-            <input type="text" id="newObjUnit" placeholder="Výchozí: bodů" />
-          </div>
-          <div class="field">
-            <label for="newObjInitialTier">Počáteční Tier (T0–T10)</label>
-            <select id="newObjInitialTier">
-              <option value="0">Tier T0</option>
-              <option value="1">Tier T1</option>
-              <option value="2">Tier T2</option>
-              <option value="3">Tier T3</option>
-              <option value="4">Tier T4</option>
-              <option value="5">Tier T5</option>
-              <option value="6">Tier T6</option>
-              <option value="7">Tier T7</option>
-              <option value="8">Tier T8</option>
-              <option value="9">Tier T9</option>
-              <option value="10">Tier T10</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="newObjInitialTarget">Cíl (Z kolika)</label>
-            <input type="number" min="1" id="newObjInitialTarget" placeholder="Např. 500" />
-          </div>
-        </div>
-        <div class="actions-row">
+      <div id="adminTotalChestBox" class="card admin-chest-box"></div>
+
+      <div class="card">
+        <h3>Společné Objectives</h3>
+        <div id="adminObjectivesList" class="admin-list"></div>
+
+        <h4 class="mt-16">Přidat nový Objective</h4>
+        <div class="admin-inputs">
+          <input type="text" id="newObjTitle" placeholder="Název objective..." />
+          <input type="text" id="newObjUnit" placeholder="Jednotka (např. bodů, kills)" />
+          <input type="number" id="newObjInitialTier" min="0" max="10" placeholder="Počáteční tier (0–10)" />
+          <input type="number" id="newObjInitialTarget" min="1" placeholder="Cíl tieru (např. 1000)" />
           <button type="button" class="btn btn-green" id="addObjectiveBtn">+ Přidat objective</button>
         </div>
       </div>
 
-      <div class="card mt-16">
-        <h3>🎯 Úprava Objectives (Název • Tier • Hotovo • Z kolika)</h3>
-        <div id="adminObjectivesList" class="stack-list"></div>
-      </div>
-
-      <div class="card mt-16">
-        <h3>➕ Přidat člena guildy</h3>
-        <div class="form-grid">
-          <div class="field">
-            <label for="newNick">Minecraft nick</label>
-            <input type="text" id="newNick" placeholder="Např. Steve" />
-          </div>
-          <div class="field">
-            <label for="newRank">Rank</label>
-            <select id="newRank">
-              <option value="Member">Member</option>
-              <option value="Elder">Elder</option>
-              <option value="Co-leader">Co-leader</option>
-              <option value="Leader">Leader</option>
-              <option value="Plešingr">Plešingr</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="newPrestige">Prestige (0–100)</label>
-            <input type="number" id="newPrestige" min="0" max="100" placeholder="20" />
-          </div>
-          <div class="field">
-            <label for="newWeeklyGoal">Týdenní cíl</label>
-            <input type="number" id="newWeeklyGoal" min="0" placeholder="1000" />
-          </div>
-          <div class="field">
-            <label for="newDeaths">Smrti</label>
-            <input type="number" id="newDeaths" min="0" placeholder="0" />
-          </div>
-          <div class="field">
-            <label for="newSigils">Sigils</label>
-            <input type="number" id="newSigils" min="0" placeholder="0" />
-          </div>
-        </div>
-        <div class="actions-row">
-          <button type="button" class="btn btn-green" id="addPlayerBtn">+ Přidat člena</button>
+      <div class="card">
+        <h3>Přidat člena guildy</h3>
+        <div class="admin-inputs">
+          <input type="text" id="newNick" placeholder="Minecraft nick..." />
+          <select id="newRank">
+            <option value="Member">Member</option>
+            <option value="Elder">Elder</option>
+            <option value="Co-leader">Co-leader</option>
+            <option value="Leader">Leader</option>
+            <option value="Plešingr">Plešingr</option>
+          </select>
+          <input type="number" id="newPrestige" min="0" max="100" placeholder="Prestige (0–100)" />
+          <input type="number" id="newWeeklyGoal" min="0" placeholder="Týdenní cíl" />
+          <input type="number" id="newDeaths" min="0" placeholder="Smrti" />
+          <input type="number" id="newSigils" min="0" placeholder="Sigils" />
+          <button type="button" class="btn btn-green" id="addPlayerBtn">+ Přidat hráče</button>
         </div>
       </div>
 
-      <div class="card mt-16">
-        <h3>👥 Příspěvky a statistiky členů</h3>
-        <div id="adminPlayersList" class="stack-list"></div>
+      <div class="card">
+        <h3>Statistiky a příspěvky hráčů</h3>
+        <div id="adminPlayersList" class="admin-list"></div>
       </div>
     </section>
-  </div>
+  </main>
 
-  <!-- PŘIHLAŠOVACÍ MODÁL -->
-  <div id="authModal" class="modal-backdrop">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+  <!-- MODÁL PŘIHLÁŠENÍ -->
+  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
       <div class="modal-head">
-        <h3 id="authModalTitle">🔐 Přihlášení do LAP The Pit</h3>
-        <button type="button" class="btn btn-dark btn-sm" id="closeAuthModalBtn">✕</button>
+        <div>
+          <h2 id="authModalTitle">🔐 Přihlášení do LAP Pit Guild</h2>
+          <p class="muted-text">Zadej své přihlašovací údaje</p>
+        </div>
+        <button type="button" class="btn btn-dark btn-sm" id="closeAuthModalBtn" aria-label="Zavřít">✕</button>
       </div>
+
       <form id="authForm">
-        <div class="field mb-12">
-          <label for="authUsername">Login jméno</label>
-          <input type="text" id="authUsername" autocomplete="username" required />
-        </div>
-        <div class="field mb-12">
-          <label for="authPassword">Heslo</label>
-          <div class="password-wrap">
-            <input type="password" id="authPassword" autocomplete="current-password" required />
-            <button type="button" class="btn btn-dark btn-sm" id="togglePasswordBtn">👁️</button>
+        <label class="field-label">
+          Login jméno
+          <input type="text" id="authUsername" autocomplete="username" required placeholder="např. bowman nebo jflbdghsg" />
+        </label>
+
+        <label class="field-label mt-10">
+          Heslo
+          <div class="password-row">
+            <input type="password" id="authPassword" autocomplete="current-password" required placeholder="••••••••" />
+            <button type="button" class="btn btn-dark btn-sm" id="togglePasswordBtn" aria-label="Zobrazit nebo skrýt heslo">👁️</button>
           </div>
-        </div>
+        </label>
+
+        <label class="auth-remember-row" for="authRememberMe">
+          <input type="checkbox" id="authRememberMe" />
+          <span>Automatické přihlášení (zůstat přihlášen)</span>
+        </label>
+
         <div id="authFeedback" class="auth-feedback"></div>
-        <div class="actions-row">
+
+        <div class="actions-row mt-12">
           <button type="submit" class="btn btn-green">Přihlásit se</button>
           <button type="button" class="btn btn-dark" id="cancelAuthBtn">Zrušit</button>
         </div>
@@ -550,18 +457,18 @@
     </div>
   </div>
 
-  <!-- DETAIL HRÁČE MODÁL -->
-  <div id="playerModal" class="modal-backdrop">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="playerModalNick">
+  <!-- MODÁL DETAILU HRÁČE -->
+  <div id="playerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="playerModalNick">
+    <div class="modal-card modal-card-wide">
       <div class="modal-head">
-        <div class="player-modal-identity">
-          <img id="playerModalAvatar" class="skin-head" src="https://mc-heads.net/avatar/MHF_Steve/48" alt="Avatar hráče" />
+        <div class="modal-player-title">
+          <img id="playerModalAvatar" class="skin-head" src="" alt="Avatar hráče" />
           <div>
-            <h3 id="playerModalNick">Hráč</h3>
-            <div class="player-sub mt-2" id="playerModalMeta">Rank • Prestige</div>
+            <h2 id="playerModalNick">Hráč</h2>
+            <p class="muted-text" id="playerModalMeta"></p>
           </div>
         </div>
-        <button type="button" class="btn btn-dark btn-sm" id="closePlayerModalBtn">✕</button>
+        <button type="button" class="btn btn-dark btn-sm" id="closePlayerModalBtn" aria-label="Zavřít">✕</button>
       </div>
       <div id="playerModalBody"></div>
     </div>
