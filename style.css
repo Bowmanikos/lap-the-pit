@@ -728,10 +728,10 @@ textarea {
   font-size: 0.82rem;
 }
 
-/* KALHOTY & MEČE */
+/* SYMETRICKÝ ENCHANTING TABLE + HOVER TOOLTIP NA ITEMU */
 .craft-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   gap: 16px;
 }
 
@@ -749,12 +749,225 @@ textarea {
   background: rgba(46, 204, 113, 0.1);
 }
 
+.etable-frame {
+  background: #1b222e;
+  border: 2px solid #94a3b8;
+  border-radius: 20px;
+  padding: 18px;
+  margin-top: 10px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 26px rgba(0, 0, 0, 0.45);
+  overflow: visible;
+}
+
+.etable-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 0.85rem;
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+.etable-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  justify-items: center;
+  gap: 18px;
+  padding: 6px 2px;
+}
+
+@media (max-width: 540px) {
+  .etable-stage {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+.etable-left-box {
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px;
+  background: rgba(11, 17, 26, 0.65);
+  width: 100%;
+  max-width: 248px;
+  min-height: 248px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.etable-grid-3x3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.etable-slot {
+  aspect-ratio: 1 / 1;
+  background: #2b3545;
+  border: 2px solid #94a3b8;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  user-select: none;
+  position: relative;
+  color: #94a3b8;
+}
+
+.etable-slot.center-mark {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: #e2e8f0;
+  color: #cbd5e1;
+  font-weight: 800;
+}
+
+.etable-slot.item-slot {
+  background: #132838;
+  border-color: #2ecc71;
+  box-shadow: 0 0 14px rgba(46, 204, 113, 0.35);
+  font-size: 1.45rem;
+  color: #fff;
+  cursor: pointer;
+}
+
+.etable-slot.item-slot:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+}
+
+/* TOOLTIP S ENCHANTY PO NAJETÍ NA MEČ / KALHOTY */
+.etable-hover-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  min-width: 210px;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #0d1420;
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.72);
+  text-align: left;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.etable-slot.item-slot:hover .etable-hover-tooltip,
+.etable-slot.item-slot:focus-visible .etable-hover-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.etable-tooltip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.82rem;
+}
+
+.etable-tooltip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.etable-tooltip-enchant {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  line-height: 1.25;
+}
+
+.etable-tooltip-empty {
+  font-size: 0.76rem;
+  color: #9ca3af;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.etable-right-box {
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 14px 12px;
+  background: rgba(11, 17, 26, 0.65);
+  width: 100%;
+  max-width: 248px;
+  min-height: 248px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.etable-book-btn {
+  width: 72px;
+  height: 72px;
+  background: linear-gradient(135deg, #3b2612, #6b441d);
+  border: 2px solid #f59e0b;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  cursor: pointer;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.etable-book-btn:hover:not(:disabled) {
+  transform: scale(1.06);
+  filter: brightness(1.14);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.65);
+}
+
+.etable-book-btn.done-book {
+  background: linear-gradient(135deg, #163826, #22543d);
+  border-color: #2ecc71;
+  box-shadow: 0 0 12px rgba(46, 204, 113, 0.4);
+  cursor: default;
+}
+
+.etable-book-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.etable-click-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fde68a;
+  text-align: center;
+}
+
+.etable-hover-hint {
+  font-size: 0.75rem;
+  color: #9fb0c7;
+  text-align: center;
+  line-height: 1.25;
+}
+
 .pants-item-card {
   background: var(--card-2);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 14px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .pants-item-card.color-red { border-color: rgba(239, 68, 68, 0.55); }
