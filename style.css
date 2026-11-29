@@ -13,7 +13,9 @@
   --red: #f43f5e;
   --christmas-red: #ef4444;
   --blue: #38bdf8;
-  --purple: #c084fc;
+  --rare-vivid: #60a5fa;
+  --purple: #d946ef;
+  --epic-vivid: #e879f9;
   --radius: 16px;
   --radius-sm: 10px;
   --shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
@@ -685,9 +687,14 @@ select:focus {
 }
 
 .rank-Leader { background: rgba(250, 204, 21, 0.22); color: var(--gold); }
-.rank-Co-leader { background: rgba(192, 132, 252, 0.22); color: var(--purple); }
+.rank-Co-leader { background: rgba(217, 70, 239, 0.24); color: var(--epic-vivid); }
 .rank-Elder { background: rgba(56, 189, 248, 0.22); color: var(--blue); }
 .rank-Member { background: rgba(148, 163, 184, 0.18); color: #e2e8f0; }
+.rank-Plešingr {
+  background: rgba(249, 115, 22, 0.24);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.45);
+}
 
 .completion-box {
   display: flex;
@@ -1103,14 +1110,22 @@ select:focus {
 .enchant-line {
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(7, 13, 24, 0.76);
+  background: rgba(7, 13, 24, 0.82);
   border: 1px solid var(--border);
   margin-top: 8px;
 }
 
 .enchant-line.border-common { border-left: 3px solid #94a3b8; }
-.enchant-line.border-rare { border-left: 3px solid #38bdf8; }
-.enchant-line.border-epic { border-left: 3px solid #c084fc; }
+.enchant-line.border-rare {
+  border-left: 4px solid #3b82f6;
+  border-color: rgba(96, 165, 250, 0.45);
+  background: rgba(29, 78, 216, 0.18);
+}
+.enchant-line.border-epic {
+  border-left: 4px solid #d946ef;
+  border-color: rgba(232, 121, 249, 0.52);
+  background: rgba(162, 28, 175, 0.22);
+}
 
 .enchant-line-top {
   display: flex;
@@ -1120,20 +1135,45 @@ select:focus {
 }
 
 .enchant-name-common { color: #e2e8f0; }
-.enchant-name-rare { color: var(--blue); }
-.enchant-name-epic { color: var(--purple); }
+.enchant-name-rare {
+  color: var(--rare-vivid);
+  text-shadow: 0 0 10px rgba(96, 165, 250, 0.35);
+}
+.enchant-name-epic {
+  color: var(--epic-vivid);
+  text-shadow: 0 0 12px rgba(217, 70, 239, 0.45);
+}
 
 .rarity-pill {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
   text-transform: uppercase;
 }
 
 .rarity-common { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
-.rarity-rare { background: rgba(56, 189, 248, 0.18); color: var(--blue); }
-.rarity-epic { background: rgba(192, 132, 252, 0.2); color: var(--purple); }
+.rarity-rare {
+  background: rgba(59, 130, 246, 0.28);
+  color: var(--rare-vivid);
+  border: 1px solid rgba(96, 165, 250, 0.5);
+}
+.rarity-epic {
+  background: rgba(217, 70, 239, 0.3);
+  color: var(--epic-vivid);
+  border: 1px solid rgba(232, 121, 249, 0.55);
+}
+
+.saved-item-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
 
 .collect-prompt-box {
   margin-top: 12px;
