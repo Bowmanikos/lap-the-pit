@@ -1077,6 +1077,7 @@ select:focus {
 .pants-item-card.color-green { border-left: 4px solid #22c55e; }
 .pants-item-card.color-blue { border-left: 4px solid #38bdf8; }
 .pants-item-card.color-yellow { border-left: 4px solid #facc15; }
+.pants-item-card.color-sword { border-left: 4px solid var(--gold); }
 
 .pants-swatch {
   display: inline-block;
@@ -1133,6 +1134,20 @@ select:focus {
 .rarity-common { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
 .rarity-rare { background: rgba(56, 189, 248, 0.18); color: var(--blue); }
 .rarity-epic { background: rgba(192, 132, 252, 0.2); color: var(--purple); }
+
+.collect-prompt-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+}
+
+.collect-prompt-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gold);
+}
 
 .modal-backdrop {
   position: fixed;
