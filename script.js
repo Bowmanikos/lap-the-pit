@@ -1947,9 +1947,8 @@ function renderPodium() {
 
 function renderRoster() {
   renderSortSelect();
-  const rosterGrid = document.getElementById("rosterGrid");
   const playersFullGrid = document.getElementById("playersFullGrid");
-  if (!rosterGrid && !playersFullGrid) return;
+  if (!playersFullGrid) return;
 
   const search = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
   const rankFilter = document.getElementById("rankFilterSelect")?.value || "all";
@@ -1980,17 +1979,15 @@ function renderRoster() {
 
   const countSubtitle = document.getElementById("playersCountSubtitle");
   if (countSubtitle) {
-    countSubtitle.textContent = `Zobrazeno ${list.length} z ${data.players.length} členů guildy • Kliknutím otevřeš detail`;
+    countSubtitle.textContent = `Zobrazeno ${list.length} z ${data.players.length} členů guildy • Kliknutím otevřeš detail a komentáře`;
   }
 
   if (list.length === 0) {
-    const emptyMsg = `<p class="muted-text">Žádný hráč neodpovídá filtru.</p>`;
-    if (rosterGrid) rosterGrid.innerHTML = emptyMsg;
-    if (playersFullGrid) playersFullGrid.innerHTML = emptyMsg;
+    playersFullGrid.innerHTML = `<p class="muted-text">Žádný hráč neodpovídá filtru.</p>`;
     return;
   }
 
-  const cardsHtml = list.map(p => {
+  playersFullGrid.innerHTML = list.map(p => {
     const isMe = activeNick && p.nick.toLowerCase() === activeNick;
     const safeRank = normalizeRankName(p.rank, p.nick);
     const comments = Array.isArray(p.comments) ? p.comments : [];
@@ -2029,9 +2026,6 @@ function renderRoster() {
       </div>
     `;
   }).join("");
-
-  if (rosterGrid) rosterGrid.innerHTML = cardsHtml;
-  if (playersFullGrid) playersFullGrid.innerHTML = cardsHtml;
 }
 
 /* ANNOUNCEMENTS */
