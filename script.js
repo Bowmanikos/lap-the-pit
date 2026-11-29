@@ -120,7 +120,15 @@ function formatTimestampCzech(timestampMs) {
 }
 
 function normalizeNickForMatch(nick) {
-  return String(nick || "").trim().toLowerCase();
+  const original = String(nick || "").trim();
+  if (!original) return "";
+
+  let cleaned = original
+    .replace(/(NEWBIE|NOOB|VIP\+\+|VIP\+|VIP|MVP\+\+|MVP\+|MVP)\d*$/i, "")
+    .replace(/\d+$/g, "")
+    .trim();
+
+  return (cleaned || original).toLowerCase();
 }
 
 /* ZVUKOVÉ EFEKTY (WEB AUDIO API) */
