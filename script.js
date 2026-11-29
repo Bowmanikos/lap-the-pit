@@ -1,6 +1,7 @@
 const FIREBASE_DB_URL = "https://lap-web-22840-default-rtdb.firebaseio.com";
 const FIREBASE_PATH = "/lap_pit_guild.json";
 const FIREBASE_HOVER_UPDATES_PATH = "/lap_pit_guild/hover_updates.json";
+const FIREBASE_OBJECTIVE_UPDATES_PATH = "/lap_pit_guild/objective_updates.json";
 
 const ACCOUNTS = [
   { username: "bowman", mcNick: "Bowmanik", password: "bowman999", role: "admin" },
@@ -887,6 +888,108 @@ async function applyRemoteHoverUpdatesIfAny() {
   return false;
 }
 
+async function fetchObjectiveUpdatesFromFirebase() {
+  const res = await fetch(`${FIREBASE_DB_URL}${FIREBASE_OBJECTIVE_UPDATES_PATH}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status} při čtení objective_updates`);
+  const raw = await res.json();
+  return raw && typeof raw === "object" ? raw : {};
+}
+
+function applyObjectiveUpdatesToState(targetData, objectiveUpdatesObj) {
+  if (!targetData || !Array.isArray(targetData.objectives) || !objectiveUpdatesObj) {
+    return false;
+  }
+
+  let changedAny = false;
+  let latestSyncedMs = 0;
+
+  const entries = Object.entries(objectiveUpdatesObj)
+    .filter(([, val]) => val && typeof val === "object")
+    .sort((a, b) => {
+      const idxA = typeof a[1].orderIndex === "number" ? a[1].orderIndex : 999;
+      const idxB = typeof b[1].orderIndex === "number" ? b[1].orderIndex : 999;
+      if (idxA !== idxB) return idxA - idxB;
+      return String(a[0]).localeCompare(String(b[0]));
+    });
+
+  entries.forEach(([, entry], idx) => {
+    const targetIdx = typeof entry.orderIndex === "number" && entry.orderIndex >= 0
+      ? entry.orderIndex
+      : idx;
+    const obj = targetData.objectives[targetIdx];
+    if (!obj) return;
+
+    let objChanged = false;
+
+    const cleanTitle = String(entry.title || "").trim();
+    if (cleanTitle && obj.title !== cleanTitle) {
+      obj.title = cleanTitle;
+      objChanged = true;
+    }
+
+    const parsedTier = parseCleanNonNegativeInt(entry.activeTier);
+    if (parsedTier !== null) {
+      const clampedTier = Math.min(10, Math.max(0, parsedTier));
+      if (obj.activeTier !== clampedTier) {
+        obj.activeTier = clampedTier;
+        objChanged = true;
+      }
+    }
+
+    const activeTierIdx = Math.min(10, Math.max(0, Number(obj.activeTier) ?? 0));
+    const parsedDone = parseCleanNonNegativeInt(entry.currentDone);
+    if (parsedDone !== null && obj.currentDone !== parsedDone) {
+      obj.currentDone = parsedDone;
+      objChanged = true;
+    }
+
+    const parsedTarget = parseOptionalTierGoal(entry.tierTarget);
+    if (parsedTarget !== null) {
+      obj.tiers = Array.isArray(obj.tiers) && obj.tiers.length === 11
+        ? [...obj.tiers]
+        : [...EMPTY_TIERS_T0_TO_T10];
+      if (obj.tiers[activeTierIdx] !== parsedTarget) {
+        obj.tiers[activeTierIdx] = parsedTarget;
+        objChanged = true;
+      }
+    }
+
+    if (objChanged) {
+      changedAny = true;
+      if (typeof entry.lastSyncedAt === "number" && entry.lastSyncedAt > latestSyncedMs) {
+        latestSyncedMs = entry.lastSyncedAt;
+      }
+    }
+  });
+
+  if (changedAny) {
+    targetData.lastUpdated = latestSyncedMs
+      ? formatTimestampCzech(latestSyncedMs)
+      : formatNowCzech();
+  }
+
+  return changedAny;
+}
+
+async function applyRemoteObjectiveUpdatesIfAny() {
+  try {
+    const objUpdates = await fetchObjectiveUpdatesFromFirebase();
+    const changed = applyObjectiveUpdatesToState(data, objUpdates);
+    if (changed) {
+      localStorage.setItem("lap_pit_data_v18", JSON.stringify(data));
+      renderAll();
+      if (activePlayerModalId !== null) openPlayerDetailModal(activePlayerModalId, true);
+      if (!isSyncingFromRemote) {
+        await pushRemoteData(data);
+      }
+      return true;
+    }
+  } catch {
+    // Tichý pokus na pozadí
+  }
+  return false;
+}
+
 function isUserEditingForm() {
   const active = document.activeElement;
   if (!active) return false;
@@ -928,6 +1031,11 @@ async function syncFromRemoteOnce(showFeedbackIfUpdated = false) {
       updated = true;
     }
 
+    const objectiveUpdated = await applyRemoteObjectiveUpdatesIfAny();
+    if (objectiveUpdated) {
+      updated = true;
+    }
+
     if (updated && showFeedbackIfUpdated) {
       showToast("Data aktualizována z modu / Firebase.");
     }
@@ -951,6 +1059,7 @@ async function initRealtimeSync() {
       await pushRemoteData(data);
     }
     await applyRemoteHoverUpdatesIfAny();
+    await applyRemoteObjectiveUpdatesIfAny();
   } catch {
     // Lokální režim funguje i bez sítě
   }
