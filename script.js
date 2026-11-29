@@ -187,6 +187,85 @@ function normalizeNickForMatch(nick, players = []) {
     .toLowerCase();
 }
 
+function parseCleanNonNegativeInt(val) {
+  if (typeof val === "number") {
+    return Number.isFinite(val) && val >= 0 ? Math.floor(val) : null;
+  }
+  if (val === null || val === undefined) return null;
+  const digitsOnly = String(val).replace(/[^\d-]/g, "");
+  if (!digitsOnly || digitsOnly === "-") return null;
+  const num = Number(digitsOnly);
+  return Number.isFinite(num) && num >= 0 ? Math.floor(num) : null;
+}
+
+function extractWeeklyObjectiveValues(entry, objectives = []) {
+  const result = {};
+  const obj0Id = objectives[0]?.id;
+  const obj1Id = objectives[1]?.id;
+
+  const directObj1 = parseCleanNonNegativeInt(
+    entry.objective1 ?? entry.obj1 ?? entry.firstObjective
+  );
+  const directObj2 = parseCleanNonNegativeInt(
+    entry.objective2 ?? entry.obj2 ?? entry.secondObjective
+  );
+
+  if (obj0Id && directObj1 !== null) result[obj0Id] = directObj1;
+  if (obj1Id && directObj2 !== null) result[obj1Id] = directObj2;
+
+  const weekly = entry.weekly;
+  if (!weekly || typeof weekly !== "object") {
+    return result;
+  }
+
+  const dynamicEntries = [];
+  Object.entries(weekly).forEach(([rawLabel, rawVal]) => {
+    const label = String(rawLabel || "").trim();
+    const lower = label.toLowerCase();
+    const numVal = parseCleanNonNegativeInt(rawVal);
+    if (numVal === null) return;
+
+    if (lower.includes("sigil")) {
+      if (typeof entry.sigils !== "number" && entry._fallbackSigils === undefined) {
+        entry._fallbackSigils = numVal;
+      }
+      return;
+    }
+
+    if (lower.includes("death")) {
+      if (typeof entry.deaths !== "number" && entry._fallbackDeaths === undefined) {
+        entry._fallbackDeaths = numVal;
+      }
+      return;
+    }
+
+    dynamicEntries.push({ label, lower, value: numVal });
+  });
+
+  objectives.forEach(obj => {
+    if (!obj?.id || result[obj.id] !== undefined) return;
+    const objTitleLower = String(obj.title || "").trim().toLowerCase();
+    if (!objTitleLower) return;
+
+    const matchedIdx = dynamicEntries.findIndex(
+      item => objTitleLower.includes(item.lower) || item.lower.includes(objTitleLower)
+    );
+    if (matchedIdx >= 0) {
+      result[obj.id] = dynamicEntries[matchedIdx].value;
+      dynamicEntries.splice(matchedIdx, 1);
+    }
+  });
+
+  if (obj0Id && result[obj0Id] === undefined && dynamicEntries.length > 0) {
+    result[obj0Id] = dynamicEntries[0].value;
+  }
+  if (obj1Id && result[obj1Id] === undefined && dynamicEntries.length > 1) {
+    result[obj1Id] = dynamicEntries[1].value;
+  }
+
+  return result;
+}
+
 /* ZVUKOVÉ EFEKTY (WEB AUDIO API) */
 let audioCtx = null;
 let soundEnabled = loadSoundPreference();
@@ -726,6 +805,7 @@ function applyHoverUpdatesToState(targetData, hoverUpdatesObj) {
 
   let changedAny = false;
   let latestSyncedMs = 0;
+  const objectives = Array.isArray(targetData.objectives) ? targetData.objectives : [];
 
   Object.entries(hoverUpdatesObj).forEach(([key, entry]) => {
     if (!entry || typeof entry !== "object") return;
@@ -740,21 +820,35 @@ function applyHoverUpdatesToState(targetData, hoverUpdatesObj) {
     if (!player) return;
 
     let playerChanged = false;
+    const weeklyMapped = extractWeeklyObjectiveValues(entry, objectives);
 
-    if (typeof entry.sigils === "number" && Number.isFinite(entry.sigils)) {
-      const nextSigils = Math.max(0, Math.floor(entry.sigils));
-      if (player.sigils !== nextSigils) {
-        player.sigils = nextSigils;
-        playerChanged = true;
-      }
+    const parsedSigils = parseCleanNonNegativeInt(
+      entry.sigils ?? entry.sigilsEarned ?? entry._fallbackSigils
+    );
+    if (parsedSigils !== null && player.sigils !== parsedSigils) {
+      player.sigils = parsedSigils;
+      playerChanged = true;
     }
 
-    if (typeof entry.deaths === "number" && Number.isFinite(entry.deaths)) {
-      const nextDeaths = Math.max(0, Math.floor(entry.deaths));
-      if (player.deaths !== nextDeaths) {
-        player.deaths = nextDeaths;
-        playerChanged = true;
-      }
+    const parsedDeaths = parseCleanNonNegativeInt(
+      entry.deaths ?? entry._fallbackDeaths
+    );
+    if (parsedDeaths !== null && player.deaths !== parsedDeaths) {
+      player.deaths = parsedDeaths;
+      playerChanged = true;
+    }
+
+    if (Object.keys(weeklyMapped).length > 0) {
+      player.contrib = player.contrib && typeof player.contrib === "object"
+        ? player.contrib
+        : {};
+
+      Object.entries(weeklyMapped).forEach(([objId, val]) => {
+        if (player.contrib[objId] !== val) {
+          player.contrib[objId] = val;
+          playerChanged = true;
+        }
+      });
     }
 
     if (playerChanged) {
