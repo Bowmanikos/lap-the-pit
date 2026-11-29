@@ -119,16 +119,72 @@ function formatTimestampCzech(timestampMs) {
   });
 }
 
-function normalizeNickForMatch(nick) {
+function getAllowedGuildNickMap(players = []) {
+  const map = new Map();
+
+  (Array.isArray(players) ? players : []).forEach(p => {
+    const rawNick = String(p?.nick || "").trim();
+    if (!rawNick) return;
+    const lower = rawNick.toLowerCase();
+    if (!map.has(lower)) {
+      map.set(lower, rawNick);
+    }
+  });
+
+  if (Array.isArray(typeof ACCOUNTS !== "undefined" ? ACCOUNTS : null)) {
+    ACCOUNTS.forEach(acc => {
+      const rawNick = String(acc?.mcNick || "").trim();
+      if (!rawNick) return;
+      const lower = rawNick.toLowerCase();
+      if (!map.has(lower)) {
+        map.set(lower, rawNick);
+      }
+    });
+  }
+
+  return map;
+}
+
+function matchGuildPlayerNick(rawKeyOrNick, players = []) {
+  const candidate = String(rawKeyOrNick || "").trim();
+  if (!candidate) return null;
+
+  const allowedMap = getAllowedGuildNickMap(players);
+  const lowerCandidate = candidate.toLowerCase();
+
+  if (allowedMap.has(lowerCandidate)) {
+    return lowerCandidate;
+  }
+
+  const sortedKnownNicks = [...allowedMap.keys()].sort((a, b) => b.length - a.length);
+
+  for (const knownLower of sortedKnownNicks) {
+    if (lowerCandidate.startsWith(knownLower)) {
+      const remainder = candidate.slice(knownLower.length);
+      if (
+        remainder === "" ||
+        /^\d+$/.test(remainder) ||
+        /^(?:NEWBIE|NOOB|VIP\+\+|VIP\+|VIP|MVP\+\+|MVP\+|MVP)\d*$/i.test(remainder)
+      ) {
+        return knownLower;
+      }
+    }
+  }
+
+  return null;
+}
+
+function normalizeNickForMatch(nick, players = []) {
+  const matched = matchGuildPlayerNick(nick, players);
+  if (matched) return matched;
+
   const original = String(nick || "").trim();
   if (!original) return "";
-
-  let cleaned = original
+  return original
     .replace(/(NEWBIE|NOOB|VIP\+\+|VIP\+|VIP|MVP\+\+|MVP\+|MVP)\d*$/i, "")
     .replace(/\d+$/g, "")
-    .trim();
-
-  return (cleaned || original).toLowerCase();
+    .trim()
+    .toLowerCase();
 }
 
 /* ZVUKOVÉ EFEKTY (WEB AUDIO API) */
@@ -675,11 +731,11 @@ function applyHoverUpdatesToState(targetData, hoverUpdatesObj) {
     if (!entry || typeof entry !== "object") return;
 
     const rawNick = String(entry.nick || key || "").trim();
-    const matchKey = normalizeNickForMatch(rawNick);
-    if (!matchKey) return;
+    const matchedKnownNick = matchGuildPlayerNick(rawNick, targetData.players);
+    if (!matchedKnownNick) return;
 
     const player = targetData.players.find(
-      p => normalizeNickForMatch(p && p.nick) === matchKey
+      p => String(p?.nick || "").trim().toLowerCase() === matchedKnownNick
     );
     if (!player) return;
 
