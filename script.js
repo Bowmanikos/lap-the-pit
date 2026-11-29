@@ -233,14 +233,17 @@ const defaultData = {
 
 function safeReadSession() {
   try {
-    const raw = sessionStorage.getItem("lap_pit_session") || localStorage.getItem("lap_pit_session_fallback");
+    const raw =
+      sessionStorage.getItem("lap_pit_session") ||
+      localStorage.getItem("lap_pit_session_fallback");
     const parsed = raw ? JSON.parse(raw) : null;
     if (!parsed || typeof parsed !== "object") return null;
     const username = String(parsed.username || "").trim().toLowerCase();
     const mcNick = String(parsed.mcNick || "").trim();
     const role = username === "bowman" ? "admin" : (parsed.role === "admin" ? "admin" : "user");
+    const rememberMe = Boolean(parsed.rememberMe);
     if (!username && !mcNick) return null;
-    return { username, mcNick: mcNick || username, role };
+    return { username, mcNick: mcNick || username, role, rememberMe };
   } catch {
     return null;
   }
@@ -573,9 +576,19 @@ function saveSavedSwords() {
 
 function saveSession() {
   if (authState.currentUser) {
-    const serialized = JSON.stringify(authState.currentUser);
+    const rememberMe = Boolean(authState.currentUser.rememberMe);
+    const serialized = JSON.stringify({
+      ...authState.currentUser,
+      rememberMe
+    });
+
     try { sessionStorage.setItem("lap_pit_session", serialized); } catch {}
-    try { localStorage.setItem("lap_pit_session_fallback", serialized); } catch {}
+
+    if (rememberMe) {
+      try { localStorage.setItem("lap_pit_session_fallback", serialized); } catch {}
+    } else {
+      try { localStorage.removeItem("lap_pit_session_fallback"); } catch {}
+    }
   } else {
     try { sessionStorage.removeItem("lap_pit_session"); } catch {}
     try { localStorage.removeItem("lap_pit_session_fallback"); } catch {}
@@ -705,6 +718,12 @@ function openAuthModal() {
   document.getElementById("authUsername").value = "";
   document.getElementById("authPassword").value = "";
   document.getElementById("authPassword").type = "password";
+
+  const rememberCheckbox = document.getElementById("authRememberMe");
+  if (rememberCheckbox) {
+    rememberCheckbox.checked = Boolean(authState.currentUser?.rememberMe);
+  }
+
   const fb = document.getElementById("authFeedback");
   fb.textContent = "";
   fb.className = "auth-feedback";
@@ -726,6 +745,7 @@ function submitAuthForm(e) {
   const feedback = document.getElementById("authFeedback");
   const username = document.getElementById("authUsername").value.trim().toLowerCase();
   const password = document.getElementById("authPassword").value;
+  const rememberMe = Boolean(document.getElementById("authRememberMe")?.checked);
 
   const found = ACCOUNTS.find(
     acc => acc.username.toLowerCase() === username && acc.password === password
@@ -738,7 +758,12 @@ function submitAuthForm(e) {
   }
 
   const effectiveRole = found.username.toLowerCase() === "bowman" ? "admin" : "user";
-  authState.currentUser = { username: found.username, mcNick: found.mcNick, role: effectiveRole };
+  authState.currentUser = {
+    username: found.username,
+    mcNick: found.mcNick,
+    role: effectiveRole,
+    rememberMe
+  };
   saveSession();
   renderPantsTab();
   renderSwordsTab();
@@ -754,7 +779,11 @@ function submitAuthForm(e) {
     closeAuthModal();
     renderPantsTab();
     renderSwordsTab();
-    showToast(`Přihlášen jako ${found.mcNick}`);
+    showToast(
+      rememberMe
+        ? `Přihlášen jako ${found.mcNick} (autologin zapnut)`
+        : `Přihlášen jako ${found.mcNick}`
+    );
   }, 200);
 }
 
